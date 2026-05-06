@@ -1,0 +1,3345 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Network Lab | Phoenix Intelligence System</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&family=Rajdhani:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #020810;
+      --bg2: #050e1e;
+      --blue: #00BFFF;
+      --pink: #FF6B9D;
+      --gold: #FFD700;
+      --green: #00FF88;
+      --purple: #9B59FF;
+      --text: #D0E8FF;
+      --dim: rgba(136, 170, 200, 0.55);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+    }
+
+    /* ─── LOCK SCREEN ─── */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(ellipse at 50% 40%, #0a1a35 0%, #020810 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.8s;
+    }
+
+    #lockScreen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #lockOrb {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #4fc3f7, #0040ff 60%, #000050);
+      box-shadow: 0 0 40px rgba(0, 191, 255, 0.6), 0 0 80px rgba(0, 80, 255, 0.3), 0 0 120px rgba(0, 60, 200, 0.15);
+      animation: orbFloat 3s ease-in-out infinite, orbPulse 2s ease-in-out infinite;
+      margin-bottom: 2rem;
+      position: relative;
+    }
+
+    #lockOrb::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 191, 255, 0.4);
+      animation: orbRing 4s linear infinite;
+    }
+
+    #lockOrb::before {
+      content: '';
+      position: absolute;
+      inset: -18px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 191, 255, 0.15);
+      animation: orbRing 7s linear infinite reverse;
+    }
+
+    @keyframes orbFloat {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-12px)
+      }
+    }
+
+    @keyframes orbPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 40px rgba(0, 191, 255, .6), 0 0 80px rgba(0, 80, 255, .3)
+      }
+
+      50% {
+        box-shadow: 0 0 60px rgba(0, 191, 255, .9), 0 0 120px rgba(0, 150, 255, .5), 0 0 180px rgba(0, 100, 255, .2)
+      }
+    }
+
+    @keyframes orbRing {
+      from {
+        transform: rotate(0)
+      }
+
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    #lockTitle {
+      font-family: 'Orbitron', monospace;
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: 6px;
+      background: linear-gradient(90deg, #00BFFF, #9B59FF, #FF6B9D);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #lockSub {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 4px;
+      color: var(--dim);
+      margin: 0.5rem 0 2rem;
+      text-transform: uppercase;
+    }
+
+    #lockHint {
+      font-size: 0.9rem;
+      color: var(--dim);
+      margin-bottom: 1rem;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+    }
+
+    #lockInput {
+      background: rgba(0, 191, 255, 0.06);
+      border: 1px solid rgba(0, 191, 255, 0.3);
+      border-radius: 8px;
+      padding: 12px 20px;
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.9rem;
+      width: 320px;
+      text-align: center;
+      letter-spacing: 2px;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    #lockInput:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 20px rgba(0, 191, 255, 0.3);
+    }
+
+    #lockInput.error {
+      border-color: var(--pink);
+      animation: shake 0.4s ease;
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0)
+      }
+
+      25% {
+        transform: translateX(-8px)
+      }
+
+      75% {
+        transform: translateX(8px)
+      }
+    }
+
+    #lockBtn {
+      margin-top: 1rem;
+      padding: 10px 32px;
+      background: linear-gradient(135deg, rgba(0, 191, 255, .2), rgba(0, 80, 255, .3));
+      border: 1px solid rgba(0, 191, 255, .5);
+      border-radius: 8px;
+      color: var(--blue);
+      font-family: 'Orbitron', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    #lockBtn:hover {
+      box-shadow: 0 0 20px rgba(0, 191, 255, .5);
+      background: rgba(0, 191, 255, .3);
+    }
+
+    #lockMsg {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      font-family: 'Space Mono', monospace;
+      color: var(--green);
+      min-height: 1.2rem;
+      letter-spacing: 1px;
+    }
+
+    /* ─── MAIN LAYOUT ─── */
+    #app {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #05101e 0%, #071526 100%);
+      border-right: 1px solid rgba(0, 191, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #sidebar::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    #sidebar::-webkit-scrollbar-thumb {
+      background: rgba(0, 191, 255, .2);
+      border-radius: 2px;
+    }
+
+    #main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #mainContent {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+    }
+
+    #mainContent::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #mainContent::-webkit-scrollbar-thumb {
+      background: rgba(0, 191, 255, .15);
+      border-radius: 3px;
+    }
+
+    /* ─── SIDEBAR HEADER ─── */
+    .sidebarOrb {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 20px 16px;
+      background: linear-gradient(135deg, rgba(0, 191, 255, .07), rgba(155, 89, 255, .04));
+      border-bottom: 1px solid rgba(0, 191, 255, .1);
+      flex-shrink: 0;
+    }
+
+    .orbSmall {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 35% 30%, #4fc3f7, #0040ff 60%, #000050);
+      box-shadow: 0 0 18px rgba(0, 191, 255, .7);
+      animation: orbPulse 2.5s ease-in-out infinite;
+      position: relative;
+    }
+
+    .orbSmall::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 191, 255, .35);
+      animation: orbRing 3s linear infinite;
+    }
+
+    .phoenixName {
+      font-family: 'Orbitron', monospace;
+      font-weight: 700;
+      font-size: 1rem;
+      background: linear-gradient(90deg, #00BFFF, #7eb8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .phoenixSub {
+      font-size: 0.62rem;
+      letter-spacing: 2px;
+      color: var(--dim);
+      font-family: 'Space Mono', monospace;
+    }
+
+    .statusDot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: blink 1.5s ease-in-out infinite;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.2
+      }
+    }
+
+    /* ─── NAV ─── */
+    .navSection {
+      padding: 10px 12px 4px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.58rem;
+      letter-spacing: 3px;
+      color: rgba(136, 170, 200, .4);
+      text-transform: uppercase;
+    }
+
+    .navBtn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      margin: 2px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.84rem;
+      letter-spacing: .5px;
+      color: var(--dim);
+      border: 1px solid transparent;
+    }
+
+    .navBtn:hover {
+      background: rgba(0, 191, 255, .07);
+      border-color: rgba(0, 191, 255, .15);
+      color: var(--text);
+    }
+
+    .navBtn.active {
+      background: linear-gradient(135deg, rgba(0, 191, 255, .15), rgba(0, 80, 255, .2));
+      border-color: rgba(0, 191, 255, .35);
+      color: var(--blue);
+      box-shadow: 0 0 12px rgba(0, 191, 255, .15);
+    }
+
+    .navBtn .icon {
+      font-size: 1.1rem;
+      width: 22px;
+      text-align: center;
+    }
+
+    .navBtn .label {
+      flex: 1;
+    }
+
+    /* ─── VOICE PANEL ─── */
+    .voicePanel {
+      padding: 12px;
+      border-top: 1px solid rgba(0, 191, 255, .1);
+      flex-shrink: 0;
+    }
+
+    .voicePanelTitle {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.58rem;
+      letter-spacing: 3px;
+      color: rgba(136, 170, 200, .4);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      padding-left: 2px;
+    }
+
+    .voiceStatus {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .voiceStatus.online {
+      background: rgba(0, 255, 136, .08);
+      border: 1px solid rgba(0, 255, 136, .25);
+      color: var(--green);
+    }
+
+    .voiceStatus.standby {
+      background: rgba(255, 107, 157, .08);
+      border: 1px solid rgba(255, 107, 157, .2);
+      color: var(--pink);
+    }
+
+    .micBtn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: 'Orbitron', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      transition: all 0.3s;
+      border: 2px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .micBtn.idle {
+      background: rgba(0, 191, 255, .08);
+      border-color: rgba(0, 191, 255, .3);
+      color: var(--blue);
+    }
+
+    .micBtn.idle:hover {
+      background: rgba(0, 191, 255, .18);
+      box-shadow: 0 0 16px rgba(0, 191, 255, .3);
+    }
+
+    .micBtn.listening {
+      background: rgba(255, 107, 157, .12);
+      border-color: rgba(255, 107, 157, .6);
+      color: var(--pink);
+      animation: micPulse 1s ease-in-out infinite;
+    }
+
+    @keyframes micPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 8px rgba(255, 107, 157, .4)
+      }
+
+      50% {
+        box-shadow: 0 0 24px rgba(255, 107, 157, .8)
+      }
+    }
+
+    .waveform {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 28px;
+      margin: 6px 0;
+    }
+
+    .waveBar {
+      width: 3px;
+      border-radius: 2px;
+      background: var(--blue);
+      transition: height 0.1s;
+    }
+
+    .textInput {
+      width: 100%;
+      background: rgba(0, 191, 255, .05);
+      border: 1px solid rgba(0, 191, 255, .2);
+      border-radius: 7px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .textInput:focus {
+      border-color: var(--blue);
+    }
+
+    .sendRow {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .miniBtn {
+      flex: 1;
+      padding: 7px 4px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 1px;
+      border: 1px solid;
+      transition: all 0.2s;
+    }
+
+    .miniBtn.send {
+      background: rgba(0, 191, 255, .1);
+      border-color: rgba(0, 191, 255, .4);
+      color: var(--blue);
+    }
+
+    .miniBtn.send:hover {
+      background: rgba(0, 191, 255, .25);
+    }
+
+    .miniBtn.clear {
+      background: rgba(255, 107, 157, .07);
+      border-color: rgba(255, 107, 157, .3);
+      color: var(--pink);
+    }
+
+    .miniBtn.clear:hover {
+      background: rgba(255, 107, 157, .2);
+    }
+
+    /* ─── CHAT ─── */
+    .chatBox {
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 4px 2px;
+      margin-top: 6px;
+    }
+
+    .chatBox::-webkit-scrollbar {
+      width: 2px;
+    }
+
+    .chatBox::-webkit-scrollbar-thumb {
+      background: rgba(0, 191, 255, .2);
+    }
+
+    .chatMsg {
+      margin: 4px 0;
+      font-size: 0.73rem;
+      line-height: 1.4;
+    }
+
+    .chatMsg.user {
+      text-align: right;
+    }
+
+    .chatMsg.user span {
+      background: rgba(0, 191, 255, .12);
+      color: var(--text);
+      padding: 4px 9px;
+      border-radius: 10px 10px 2px 10px;
+      display: inline-block;
+      max-width: 90%;
+    }
+
+    .chatMsg.phoenix span {
+      background: rgba(155, 89, 255, .1);
+      border: 1px solid rgba(155, 89, 255, .2);
+      color: #d0c0ff;
+      padding: 4px 9px;
+      border-radius: 10px 10px 10px 2px;
+      display: inline-block;
+      max-width: 90%;
+    }
+
+    /* ─── MAIN HEADER ─── */
+    #topBar {
+      padding: 10px 20px;
+      background: rgba(5, 14, 30, .8);
+      border-bottom: 1px solid rgba(0, 191, 255, .1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      backdrop-filter: blur(10px);
+      flex-shrink: 0;
+    }
+
+    #pageTitle {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--blue);
+      letter-spacing: 2px;
+    }
+
+    .moduleBadge {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      background: rgba(0, 255, 136, .08);
+      border: 1px solid rgba(0, 255, 136, .25);
+      color: var(--green);
+      margin-left: auto;
+    }
+
+    .phoenixBar {
+      padding: 8px 14px;
+      margin: 8px 20px;
+      border-radius: 8px;
+      background: rgba(155, 89, 255, .07);
+      border: 1px solid rgba(155, 89, 255, .2);
+      font-size: 0.8rem;
+      color: #d0c0ff;
+      font-style: italic;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .phoenixBar.show {
+      display: flex;
+    }
+
+    .phDot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--purple);
+      box-shadow: 0 0 6px var(--purple);
+      animation: blink 1.2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    /* ─── HOME PAGE ─── */
+    #homePage {
+      display: none;
+    }
+
+    #homePage.active {
+      display: block;
+    }
+
+    .heroCanvas {
+      width: 100%;
+      height: 240px;
+      border-radius: 16px;
+      background: #050a18;
+      border: 1px solid rgba(0, 191, 255, .12);
+      margin-bottom: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .heroCanvas canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .heroOverlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .heroTitle {
+      font-family: 'Orbitron', monospace;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 5px;
+      background: linear-gradient(90deg, #00BFFF, #FF6B9D, #FFD700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .heroSub {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 4px;
+      color: rgba(0, 191, 255, .5);
+      margin-top: 6px;
+    }
+
+    .moduleGrid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 1.5rem;
+    }
+
+    .moduleCard {
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .moduleCard::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .moduleCard:hover {
+      transform: translateY(-3px);
+    }
+
+    .moduleCard:hover::before {
+      opacity: 1;
+    }
+
+    .moduleCard .micon {
+      font-size: 2.2rem;
+      margin-bottom: 10px;
+    }
+
+    .moduleCard .mname {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .moduleCard .mdesc {
+      font-size: 0.72rem;
+      color: var(--dim);
+      line-height: 1.5;
+    }
+
+    .launchBtn {
+      margin-top: 12px;
+      width: 100%;
+      padding: 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 1px;
+      border: 1px solid;
+      transition: all 0.2s;
+      background: transparent;
+    }
+
+    /* ─── MODULE PAGE ─── */
+    .modulePage {
+      display: none;
+    }
+
+    .modulePage.active {
+      display: block;
+    }
+
+    .moduleHeader {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, rgba(0, 191, 255, .05), rgba(0, 50, 100, .08));
+      border: 1px solid rgba(0, 191, 255, .18);
+      border-radius: 14px;
+      margin-bottom: 1.5rem;
+    }
+
+    .moduleHeaderIcon {
+      font-size: 2.4rem;
+    }
+
+    .moduleHeaderName {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--blue);
+      letter-spacing: 2px;
+    }
+
+    .moduleHeaderDesc {
+      font-size: 0.75rem;
+      color: var(--dim);
+      margin-top: 3px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .activeTag {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--green);
+      background: rgba(0, 255, 136, .07);
+      border: 1px solid rgba(0, 255, 136, .25);
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-left: auto;
+    }
+
+    .tabRow {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 1.2rem;
+      background: rgba(5, 14, 30, .7);
+      border-radius: 10px;
+      padding: 5px;
+      border: 1px solid rgba(0, 191, 255, .1);
+    }
+
+    .tabBtn {
+      flex: 1;
+      padding: 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 1px;
+      border: none;
+      background: transparent;
+      color: var(--dim);
+      transition: all 0.2s;
+    }
+
+    .tabBtn.active {
+      background: linear-gradient(135deg, rgba(0, 191, 255, .18), rgba(0, 80, 200, .22));
+      color: var(--blue);
+      border: 1px solid rgba(0, 191, 255, .28);
+    }
+
+    .tabContent {
+      display: none;
+    }
+
+    .tabContent.active {
+      display: block;
+    }
+
+    /* ─── CARDS & PANELS ─── */
+    .infoCard {
+      background: linear-gradient(135deg, rgba(5, 14, 30, .9), rgba(10, 22, 45, .8));
+      border: 1px solid rgba(0, 191, 255, .15);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .infoCard h3 {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.8rem;
+      color: var(--blue);
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .infoCard p,
+    .infoCard li {
+      font-size: 0.85rem;
+      line-height: 1.7;
+      color: rgba(200, 225, 255, .8);
+    }
+
+    .infoCard ul {
+      padding-left: 1.2rem;
+    }
+
+    .metricRow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .metric {
+      background: rgba(5, 14, 30, .9);
+      border: 1px solid rgba(0, 191, 255, .12);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .metric .val {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.4rem;
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .metric .key {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.58rem;
+      letter-spacing: 1px;
+      color: var(--dim);
+      margin-top: 4px;
+    }
+
+    .vizCanvas {
+      width: 100%;
+      height: 200px;
+      background: #020810;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 191, 255, .1);
+      display: block;
+    }
+
+    .codeBox {
+      background: #020810;
+      border: 1px solid rgba(0, 191, 255, .1);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: #7ec8e3;
+      line-height: 1.8;
+      overflow-x: auto;
+    }
+
+    .controlRow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 12px 0;
+    }
+
+    .ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 140px;
+    }
+
+    .ctrl label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--dim);
+      letter-spacing: 1px;
+    }
+
+    .ctrl input[type=range] {
+      accent-color: var(--blue);
+      width: 100%;
+    }
+
+    .ctrl select {
+      background: rgba(0, 191, 255, .05);
+      border: 1px solid rgba(0, 191, 255, .2);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 5px 8px;
+      font-size: 0.8rem;
+    }
+
+    .runBtn {
+      padding: 9px 20px;
+      background: linear-gradient(135deg, rgba(0, 191, 255, .15), rgba(0, 100, 255, .2));
+      border: 1px solid rgba(0, 191, 255, .4);
+      border-radius: 8px;
+      color: var(--blue);
+      font-family: 'Orbitron', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .runBtn:hover {
+      background: rgba(0, 191, 255, .3);
+      box-shadow: 0 0 20px rgba(0, 191, 255, .3);
+    }
+
+    .outputBox {
+      background: rgba(0, 0, 0, .4);
+      border: 1px solid rgba(0, 255, 136, .15);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--green);
+      min-height: 80px;
+      line-height: 1.8;
+    }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    .fadeIn {
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    @keyframes scanline {
+      0% {
+        background-position: 0 0
+      }
+
+      100% {
+        background-position: 0 100%
+      }
+    }
+
+    /* ─── VOICE RIPPLE ─── */
+    .voiceRipple {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--pink);
+      animation: ripple 1.2s ease-in-out infinite;
+    }
+
+    @keyframes ripple {
+      0% {
+        box-shadow: 0 0 0 0 rgba(255, 107, 157, .6)
+      }
+
+      70% {
+        box-shadow: 0 0 0 10px rgba(255, 107, 157, 0)
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(255, 107, 157, 0)
+      }
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media(max-width:768px) {
+      #sidebar {
+        width: 220px;
+      }
+
+      .moduleGrid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .metricRow {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+</head>
+
+<body>
+
+  <div id="lockScreen">
+    <div id="lockOrb"></div>
+    <div id="lockTitle">PHOENIX</div>
+    <div id="lockSub">Neural Intelligence System · v2.0</div>
+    <div id="lockHint">🔒 Click Authenticate or speak the unlock code</div>
+    <input id="lockInput" type="text" placeholder='type or say "phoenix arise"...' autocomplete="off"
+      spellcheck="false" />
+    <button id="lockBtn">AUTHENTICATE</button>
+    <div id="lockMsg"></div>
+  </div>
+
+  <div id="app" style="display:none;">
+    <div id="sidebar">
+      <div class="sidebarOrb">
+        <div class="orbSmall"></div>
+        <div>
+          <div class="phoenixName">PHOENIX</div>
+          <div class="phoenixSub">INTELLIGENCE SYS</div>
+        </div>
+        <div class="statusDot" id="statusDot"></div>
+      </div>
+
+      <div class="navSection">Modules</div>
+      <div class="navBtn active" data-module="home" onclick="navigate('home')"><span class="icon">🏠</span><span
+          class="label">Home</span></div>
+      <div class="navBtn" data-module="perceptron" onclick="navigate('perceptron')"><span class="icon">🧠</span><span
+          class="label">Perceptron Lab</span></div>
+      <div class="navBtn" data-module="forward_prop" onclick="navigate('forward_prop')"><span class="icon">⚡</span><span
+          class="label">Forward Propagation</span></div>
+      <div class="navBtn" data-module="backward_prop" onclick="navigate('backward_prop')"><span
+          class="icon">🔄</span><span class="label">Backpropagation</span></div>
+      <div class="navBtn" data-module="sentiment_rnn" onclick="navigate('sentiment_rnn')"><span
+          class="icon">💬</span><span class="label">Sentiment RNN</span></div>
+      <div class="navBtn" data-module="opencv_hub" onclick="navigate('opencv_hub')"><span class="icon">👁️</span><span
+          class="label">Computer Vision</span></div>
+      <div class="navBtn" data-module="cnn_visualizer" onclick="navigate('cnn_visualizer')"><span
+          class="icon">🔭</span><span class="label">CNN Visualizer</span></div>
+      <div class="navBtn" data-module="loss_optimizers" onclick="navigate('loss_optimizers')"><span
+          class="icon">📉</span><span class="label">Loss & Optimizers</span></div>
+      <div class="navBtn" data-module="face_attendance" onclick="navigate('face_attendance')"><span
+          class="icon">📷</span><span class="label">Face Attendance</span></div>
+
+      <div style="flex:1;"></div>
+
+      <div class="voicePanel">
+        <div class="voicePanelTitle">Phoenix Voice</div>
+        <div class="voiceStatus standby" id="voiceStatus">
+          <div id="statusDot2" style="width:6px;height:6px;border-radius:50%;background:var(--pink);"></div>
+          <span id="statusText">🔴 STANDBY — Say "phoenix arise"</span>
+        </div>
+
+        <button class="micBtn idle" id="micBtn" onclick="toggleMic()">
+          <span id="micIcon">🎙️</span>
+          <span id="micLabel">HOLD TO SPEAK</span>
+        </button>
+        <div class="waveform" id="waveform">
+          <div class="waveBar" style="height:4px;" id="w1"></div>
+          <div class="waveBar" style="height:4px;" id="w2"></div>
+          <div class="waveBar" style="height:4px;" id="w3"></div>
+          <div class="waveBar" style="height:4px;" id="w4"></div>
+          <div class="waveBar" style="height:4px;" id="w5"></div>
+          <div class="waveBar" style="height:4px;" id="w6"></div>
+          <div class="waveBar" style="height:4px;" id="w7"></div>
+          <div class="waveBar" style="height:4px;" id="w8"></div>
+          <div class="waveBar" style="height:4px;" id="w9"></div>
+        </div>
+
+        <input class="textInput" id="voiceText" placeholder="Type command or speak..."
+          onkeydown="if(event.key==='Enter')sendVoice()" />
+        <div class="sendRow">
+          <button class="miniBtn send" onclick="sendVoice()">⚡ SEND</button>
+          <button class="miniBtn clear" onclick="clearChat()">🗑️ CLEAR</button>
+        </div>
+
+        <div class="chatBox" id="chatBox"></div>
+
+        <details style="margin-top:8px;">
+          <summary
+            style="font-family:'Space Mono',monospace;font-size:0.62rem;color:var(--dim);cursor:pointer;letter-spacing:1px;">
+            📋 Commands</summary>
+          <div
+            style="font-size:0.65rem;color:var(--dim);font-family:'Space Mono',monospace;line-height:2;margin-top:6px;">
+            <span style="color:var(--blue);">Unlock:</span> phoenix arise<br>
+            <span style="color:var(--gold);">Open:</span> show perceptron / open CNN<br>
+            <span style="color:var(--pink);">Explain:</span> explain backprop<br>
+            <span style="color:var(--green);">Sleep:</span> phoenix sleep
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div id="main">
+      <div id="topBar">
+        <div id="pageTitle">🏠 HOME</div>
+        <div class="moduleBadge">● ACTIVE</div>
+      </div>
+      <div class="phoenixBar" id="phoenixBar">
+        <div class="phDot"></div>
+        <span id="phoenixBarText">Phoenix online, Sir.</span>
+      </div>
+
+      <div id="mainContent">
+
+        <div id="homePage" class="active">
+          <div class="heroCanvas">
+            <canvas id="heroCanvas"></canvas>
+            <div class="heroOverlay">
+              <div class="heroTitle">NEURAL LAB</div>
+              <div class="heroSub">PHOENIX INTELLIGENCE SYSTEM v2.0</div>
+            </div>
+          </div>
+          <div class="moduleGrid">
+            <div class="moduleCard"
+              style="background:linear-gradient(135deg,rgba(0,191,255,.06),rgba(0,80,160,.1));border-color:rgba(0,191,255,.25);">
+              <div class="micon">🧠</div>
+              <div class="mname" style="color:var(--blue);">Perceptron Lab</div>
+              <div class="mdesc">Single and multi-layer perceptrons, decision boundaries, training animations.</div>
+              <button class="launchBtn" style="border-color:rgba(0,191,255,.4);color:var(--blue);"
+                onclick="navigate('perceptron')">Launch →</button>
+            </div>
+            <div class="moduleCard"
+              style="background:linear-gradient(135deg,rgba(255,215,0,.05),rgba(200,140,0,.09));border-color:rgba(255,215,0,.25);">
+              <div class="micon">⚡</div>
+              <div class="mname" style="color:var(--gold);">Forward Propagation</div>
+              <div class="mdesc">Visualize how data flows through neural network layers with activation functions.</div>
+              <button class="launchBtn" style="border-color:rgba(255,215,0,.4);color:var(--gold);"
+                onclick="navigate('forward_prop')">Launch →</button>
+            </div>
+            <div class="moduleCard"
+              style="background:linear-gradient(135deg,rgba(255,107,157,.05),rgba(180,40,90,.09));border-color:rgba(255,107,157,.25);">
+              <div class="micon">🔄</div>
+              <div class="mname" style="color:var(--pink);">Backpropagation</div>
+              <div class="mdesc">Understand gradient flow, chain rule, and weight updates during training.</div>
+              <button class="launchBtn" style="border-color:rgba(255,107,157,.4);color:var(--pink);"
+                onclick="navigate('backward_prop')">Launch →</button>
+            </div>
+            <div class="moduleCard"
+              style="background:linear-gradient(135deg,rgba(0,255,136,.05),rgba(0,160,70,.09));border-color:rgba(0,255,136,.25);">
+              <div class="micon">💬</div>
+              <div class="mname" style="color:var(--green);">Sentiment RNN</div>
+              <div class="mdesc">Analyze text sentiment using recurrent neural networks and word embeddings.</div>
+              <button class="launchBtn" style="border-color:rgba(0,255,136,.4);color:var(--green);"
+                onclick="navigate('sentiment_rnn')">Launch →</button>
+            </div>
+            <div class="moduleCard"
+              style="background:linear-gradient(135deg,rgba(155,89,255,.06),rgba(80,30,180,.1));border-color:rgba(155,89,255,.25);">
+              <div class="micon">👁️</div>
+              <div class="mname" style="color:var(--purple);">Computer Vision</div>
+              <div class="mdesc">Apply CNN filters, edge detection, and visualize feature maps on images.</div>
+              <button class="launchBtn" style="border-color:rgba(155,89,255,.4);color:var(--purple);"
+                onclick="navigate('opencv_hub')">Launch →</button>
+            </div>
+            <div class="moduleCard"
+              style="background:linear-gradient(135deg,rgba(0,191,255,.04),rgba(255,107,157,.04));border-color:rgba(0,191,255,.2);">
+              <div class="micon">🔭</div>
+              <div class="mname" style="color:var(--blue);">CNN Visualizer</div>
+              <div class="mdesc">Build CNN pipelines and visualize feature maps layer by layer.</div>
+              <button class="launchBtn" style="border-color:rgba(0,191,255,.35);color:var(--blue);"
+                onclick="navigate('cnn_visualizer')">Launch →</button>
+            </div>
+            <div class="moduleCard"
+              style="background:linear-gradient(135deg,rgba(255,215,0,.04),rgba(0,255,136,.04));border-color:rgba(255,215,0,.2);">
+              <div class="micon">📉</div>
+              <div class="mname" style="color:var(--gold);">Loss & Optimizers</div>
+              <div class="mdesc">Compare loss functions and optimizer paths on complex loss landscapes.</div>
+              <button class="launchBtn" style="border-color:rgba(255,215,0,.35);color:var(--gold);"
+                onclick="navigate('loss_optimizers')">Launch →</button>
+            </div>
+            <div class="moduleCard"
+              style="background:linear-gradient(135deg,rgba(0,255,136,.05),rgba(0,191,255,.05));border-color:rgba(0,255,136,.25);">
+              <div class="micon">📷</div>
+              <div class="mname" style="color:var(--green);">Face Attendance</div>
+              <div class="mdesc">Real-time face detection with camera. Mark attendance and recognize registered faces.</div>
+              <button class="launchBtn" style="border-color:rgba(0,255,136,.4);color:var(--green);"
+                onclick="navigate('face_attendance')">Launch →</button>
+            </div>
+          </div>
+          <div class="infoCard">
+            <h3>🔮 PHOENIX VOICE ASSISTANT</h3>
+            <p>Type <strong style="color:var(--blue);">phoenix arise</strong> in the voice panel to unlock Phoenix. Then
+              say commands like <em>"show me perceptron"</em>, <em>"explain backpropagation"</em>, or <em>"open CNN
+                visualizer"</em>. You can also use real-time microphone input — click the mic button to speak.</p>
+          </div>
+        </div>
+
+        <div id="perceptron" class="modulePage">
+          <div class="moduleHeader">
+            <div class="moduleHeaderIcon">🧠</div>
+            <div>
+              <div class="moduleHeaderName">PERCEPTRON LAB</div>
+              <div class="moduleHeaderDesc">Single and multi-layer perceptrons · Decision boundaries · Training
+                animation</div>
+            </div>
+            <div class="activeTag">● MODULE ACTIVE</div>
+          </div>
+          <div class="tabRow">
+            <button class="tabBtn active" onclick="switchTab('perceptron','theory')">Theory</button>
+            <button class="tabBtn" onclick="switchTab('perceptron','demo')">Interactive Demo</button>
+            <button class="tabBtn" onclick="switchTab('perceptron','code')">Code</button>
+          </div>
+          <div class="tabContent active" id="perceptron-theory">
+            <div class="infoCard">
+              <h3>What is a Perceptron?</h3>
+              <p>A perceptron is the simplest unit of a neural network — a binary classifier that learns a linear
+                decision boundary. It takes multiple inputs, multiplies each by a weight, sums them up, and passes the
+                result through an activation function.</p>
+              <p style="margin-top:8px;">The learning rule: <strong style="color:var(--blue);">w = w + α(y -
+                  ŷ)x</strong> — update weights proportional to the error.</p>
+            </div>
+            <div class="metricRow">
+              <div class="metric">
+                <div class="val">1943</div>
+                <div class="key">Year Invented</div>
+              </div>
+              <div class="metric">
+                <div class="val">O(n)</div>
+                <div class="key">Complexity</div>
+              </div>
+              <div class="metric">
+                <div class="val">Linear</div>
+                <div class="key">Decision Boundary</div>
+              </div>
+              <div class="metric">
+                <div class="val">Binary</div>
+                <div class="key">Output Classes</div>
+              </div>
+            </div>
+          </div>
+          <div class="tabContent" id="perceptron-demo">
+            <div class="infoCard">
+              <h3>Interactive Training</h3>
+              <div class="controlRow">
+                <div class="ctrl"><label>LEARNING RATE</label><input type="range" min="0.01" max="1" step="0.01"
+                    value="0.1" id="percLR"
+                    oninput="document.getElementById('percLRVal').textContent=this.value" /><span id="percLRVal"
+                    style="font-size:0.7rem;color:var(--blue);">0.1</span></div>
+                <div class="ctrl"><label>EPOCHS</label><input type="range" min="10" max="500" step="10" value="100"
+                    id="percEp" oninput="document.getElementById('percEpVal').textContent=this.value" /><span
+                    id="percEpVal" style="font-size:0.7rem;color:var(--blue);">100</span></div>
+                <div class="ctrl"><label>DATASET</label><select id="percData">
+                    <option>AND Gate</option>
+                    <option>OR Gate</option>
+                    <option>XOR Gate</option>
+                  </select></div>
+                <button class="runBtn" onclick="runPerceptron()">▶ TRAIN</button>
+              </div>
+              <canvas class="vizCanvas" id="percCanvas" height="200"></canvas>
+              <div class="outputBox" id="percOutput">Click TRAIN to start training...</div>
+            </div>
+          </div>
+          <div class="tabContent" id="perceptron-code">
+            <div class="codeBox">
+              <span style="color:#FF6B9D;">class</span> <span style="color:#FFD700;">Perceptron</span>:<br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">def</span> <span style="color:#00FF88;">__init__</span>(self,
+              n_inputs, lr=<span style="color:#FFD700;">0.1</span>):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.weights = np.zeros(n_inputs)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.bias = <span style="color:#FFD700;">0</span><br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.lr = lr<br><br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">def</span> <span style="color:#00FF88;">predict</span>(self,
+              X):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;z = np.dot(X, self.weights) + self.bias<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FF6B9D;">return</span> <span style="color:#FFD700;">1</span>
+              <span style="color:#FF6B9D;">if</span> z >= <span style="color:#FFD700;">0</span> <span
+                style="color:#FF6B9D;">else</span> <span style="color:#FFD700;">0</span><br><br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">def</span> <span style="color:#00FF88;">train</span>(self, X, y,
+              epochs):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FF6B9D;">for</span> _ <span style="color:#FF6B9D;">in</span>
+              range(epochs):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FF6B9D;">for</span> xi, yi <span
+                style="color:#FF6B9D;">in</span> zip(X, y):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pred = self.predict(xi)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;error = yi - pred<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self.weights += self.lr * error * xi<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self.bias += self.lr * error
+            </div>
+          </div>
+        </div>
+
+        <div id="forward_prop" class="modulePage">
+          <div class="moduleHeader">
+            <div class="moduleHeaderIcon">⚡</div>
+            <div>
+              <div class="moduleHeaderName" style="color:var(--gold);">FORWARD PROPAGATION</div>
+              <div class="moduleHeaderDesc">Data flow through layers · Activation functions · Signal propagation</div>
+            </div>
+            <div class="activeTag">● MODULE ACTIVE</div>
+          </div>
+          <div class="tabRow">
+            <button class="tabBtn active" onclick="switchTab('forward_prop','theory')">Theory</button>
+            <button class="tabBtn" onclick="switchTab('forward_prop','demo')">Visualize</button>
+            <button class="tabBtn" onclick="switchTab('forward_prop','code')">Code</button>
+          </div>
+          <div class="tabContent active" id="forward_prop-theory">
+            <div class="infoCard">
+              <h3>Forward Propagation</h3>
+              <p>In forward propagation, input data passes layer by layer through the network. Each layer computes:
+                <strong style="color:var(--gold);">a = f(Wx + b)</strong> where W is the weight matrix, x is the input,
+                b is bias, and f is the activation function.
+              </p>
+            </div>
+            <div class="metricRow">
+              <div class="metric">
+                <div class="val" style="color:var(--gold);">Z=Wx+b</div>
+                <div class="key">Linear Combo</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--gold);">σ(z)</div>
+                <div class="key">Activation</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--gold);">L→R</div>
+                <div class="key">Direction</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--gold);">ŷ</div>
+                <div class="key">Output</div>
+              </div>
+            </div>
+          </div>
+          <div class="tabContent" id="forward_prop-demo">
+            <div class="infoCard">
+              <h3>Network Signal Flow</h3>
+              <div class="controlRow">
+                <div class="ctrl"><label>ACTIVATION</label><select id="fpActivation">
+                    <option>ReLU</option>
+                    <option>Sigmoid</option>
+                    <option>Tanh</option>
+                  </select></div>
+                <div class="ctrl"><label>LAYERS</label><input type="range" min="2" max="6" value="4" id="fpLayers"
+                    oninput="document.getElementById('fpLayersVal').textContent=this.value" /><span id="fpLayersVal"
+                    style="font-size:.7rem;color:var(--gold);">4</span></div>
+                <button class="runBtn" style="border-color:rgba(255,215,0,.4);color:var(--gold);"
+                  onclick="runForwardProp()">▶ PROPAGATE</button>
+              </div>
+              <canvas class="vizCanvas" id="fpCanvas" height="200"></canvas>
+              <div class="outputBox" id="fpOutput">Click PROPAGATE to visualize signal flow...</div>
+            </div>
+          </div>
+          <div class="tabContent" id="forward_prop-code">
+            <div class="codeBox">
+              <span style="color:#FF6B9D;">def</span> <span style="color:#00FF88;">forward</span>(X, weights, biases,
+              activation=<span style="color:#FFD700;">'relu'</span>):<br>
+              &nbsp;&nbsp;activations = [X]<br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">for</span> W, b <span style="color:#FF6B9D;">in</span>
+              zip(weights, biases):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;Z = activations[-<span style="color:#FFD700;">1</span>] @ W + b<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FF6B9D;">if</span> activation == <span
+                style="color:#FFD700;">'relu'</span>:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A = np.maximum(<span style="color:#FFD700;">0</span>, Z)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FF6B9D;">elif</span> activation == <span
+                style="color:#FFD700;">'sigmoid'</span>:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A = <span style="color:#FFD700;">1</span> / (<span
+                style="color:#FFD700;">1</span> + np.exp(-Z))<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FF6B9D;">else</span>:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A = np.tanh(Z)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;activations.append(A)<br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">return</span> activations
+            </div>
+          </div>
+        </div>
+
+        <div id="backward_prop" class="modulePage">
+          <div class="moduleHeader">
+            <div class="moduleHeaderIcon">🔄</div>
+            <div>
+              <div class="moduleHeaderName" style="color:var(--pink);">BACKPROPAGATION</div>
+              <div class="moduleHeaderDesc">Gradient flow · Chain rule · Weight update mechanism</div>
+            </div>
+            <div class="activeTag">● MODULE ACTIVE</div>
+          </div>
+          <div class="tabRow">
+            <button class="tabBtn active" onclick="switchTab('backward_prop','theory')">Theory</button>
+            <button class="tabBtn" onclick="switchTab('backward_prop','demo')">Gradient Flow</button>
+            <button class="tabBtn" onclick="switchTab('backward_prop','code')">Code</button>
+          </div>
+          <div class="tabContent active" id="backward_prop-theory">
+            <div class="infoCard">
+              <h3>Backpropagation Algorithm</h3>
+              <p>Backprop computes how much each weight contributed to the error by propagating gradients backward
+                through the network using the chain rule: <strong style="color:var(--pink);">∂L/∂w = ∂L/∂a · ∂a/∂z ·
+                  ∂z/∂w</strong>.</p>
+            </div>
+            <div class="metricRow">
+              <div class="metric">
+                <div class="val" style="color:var(--pink);">∂L/∂w</div>
+                <div class="key">Gradient</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--pink);">R→L</div>
+                <div class="key">Direction</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--pink);">Chain</div>
+                <div class="key">Rule Type</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--pink);">α·∂L</div>
+                <div class="key">Update Rule</div>
+              </div>
+            </div>
+          </div>
+          <div class="tabContent" id="backward_prop-demo">
+            <div class="infoCard">
+              <h3>Gradient Flow Visualization</h3>
+              <div class="controlRow">
+                <div class="ctrl"><label>LEARNING RATE</label><input type="range" min="0.001" max="0.5" step="0.001"
+                    value="0.01" id="bpLR" oninput="document.getElementById('bpLRVal').textContent=this.value" /><span
+                    id="bpLRVal" style="font-size:.7rem;color:var(--pink);">0.01</span></div>
+                <button class="runBtn" style="border-color:rgba(255,107,157,.4);color:var(--pink);"
+                  onclick="runBackprop()">▶ COMPUTE GRADIENTS</button>
+              </div>
+              <canvas class="vizCanvas" id="bpCanvas" height="200"></canvas>
+              <div class="outputBox" id="bpOutput">Click COMPUTE GRADIENTS to see gradient flow...</div>
+            </div>
+          </div>
+          <div class="tabContent" id="backward_prop-code">
+            <div class="codeBox">
+              <span style="color:#FF6B9D;">def</span> <span style="color:#00FF88;">backprop</span>(activations, weights,
+              y_true):<br>
+              &nbsp;&nbsp;m = y_true.shape[<span style="color:#FFD700;">0</span>]<br>
+              &nbsp;&nbsp;grads = {}<br>
+              &nbsp;&nbsp;delta = activations[-<span style="color:#FFD700;">1</span>] - y_true <span
+                style="color:#8899AA;"># output error</span><br><br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">for</span> l <span style="color:#FF6B9D;">in</span>
+              reversed(range(len(weights))):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;grads[<span style="color:#FFD700;">f'dW{l}'</span>] = activations[l].T @ delta /
+              m<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;grads[<span style="color:#FFD700;">f'db{l}'</span>] = delta.mean(axis=<span
+                style="color:#FFD700;">0</span>)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FF6B9D;">if</span> l > <span
+                style="color:#FFD700;">0</span>:<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;delta = (delta @ weights[l].T) * relu_deriv(activations[l])<br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">return</span> grads
+            </div>
+          </div>
+        </div>
+
+        <div id="sentiment_rnn" class="modulePage">
+          <div class="moduleHeader">
+            <div class="moduleHeaderIcon">💬</div>
+            <div>
+              <div class="moduleHeaderName" style="color:var(--green);">SENTIMENT RNN</div>
+              <div class="moduleHeaderDesc">Text sentiment analysis · Recurrent networks · Word embeddings</div>
+            </div>
+            <div class="activeTag">● MODULE ACTIVE</div>
+          </div>
+          <div class="tabRow">
+            <button class="tabBtn active" onclick="switchTab('sentiment_rnn','theory')">Theory</button>
+            <button class="tabBtn" onclick="switchTab('sentiment_rnn','demo')">Analyze Text</button>
+            <button class="tabBtn" onclick="switchTab('sentiment_rnn','code')">Code</button>
+          </div>
+          <div class="tabContent active" id="sentiment_rnn-theory">
+            <div class="infoCard">
+              <h3>Recurrent Neural Networks for Sentiment</h3>
+              <p>RNNs process sequences by maintaining a hidden state that carries information across timesteps: <strong
+                  style="color:var(--green);">h_t = tanh(W_h·h_{t-1} + W_x·x_t + b)</strong>. This allows them to
+                capture context and long-range dependencies in text.</p>
+            </div>
+          </div>
+          <div class="tabContent" id="sentiment_rnn-demo">
+            <div class="infoCard">
+              <h3>Sentiment Analyzer</h3>
+              <textarea id="sentText"
+                style="width:100%;height:80px;background:rgba(0,0,0,.4);border:1px solid rgba(0,255,136,.2);border-radius:8px;padding:10px;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:0.85rem;resize:vertical;"
+                placeholder="Enter any text to analyze sentiment...">The neural network learned amazingly fast and achieved incredible results!</textarea>
+              <button class="runBtn" style="margin-top:10px;border-color:rgba(0,255,136,.4);color:var(--green);"
+                onclick="analyzeSentiment()">▶ ANALYZE</button>
+              <div class="outputBox" id="sentOutput" style="margin-top:10px;">Enter text and click ANALYZE...</div>
+            </div>
+          </div>
+          <div class="tabContent" id="sentiment_rnn-code">
+            <div class="codeBox">
+              <span style="color:#FF6B9D;">class</span> <span style="color:#FFD700;">SentimentRNN</span>(nn.Module):<br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">def</span> <span style="color:#00FF88;">__init__</span>(self,
+              vocab_size, embed_dim, hidden_dim):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;super().__init__()<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.embed = nn.Embedding(vocab_size, embed_dim)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.rnn = nn.LSTM(embed_dim, hidden_dim, batch_first=<span
+                style="color:#FFD700;">True</span>)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;self.fc = nn.Linear(hidden_dim, <span style="color:#FFD700;">1</span>)<br><br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">def</span> <span style="color:#00FF88;">forward</span>(self,
+              x):<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;emb = self.embed(x)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;_, (h, _) = self.rnn(emb)<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#FF6B9D;">return</span> torch.sigmoid(self.fc(h[-<span
+                style="color:#FFD700;">1</span>]))
+            </div>
+          </div>
+        </div>
+
+        <div id="opencv_hub" class="modulePage">
+          <div class="moduleHeader">
+            <div class="moduleHeaderIcon">👁️</div>
+            <div>
+              <div class="moduleHeaderName" style="color:var(--purple);">COMPUTER VISION HUB</div>
+              <div class="moduleHeaderDesc">Image filters · Edge detection · Feature maps · CNN visualization</div>
+            </div>
+            <div class="activeTag">● MODULE ACTIVE</div>
+          </div>
+          <div class="tabRow">
+            <button class="tabBtn active" onclick="switchTab('opencv_hub','theory')">Theory</button>
+            <button class="tabBtn" onclick="switchTab('opencv_hub','demo')">Filter Demo</button>
+            <button class="tabBtn" onclick="switchTab('opencv_hub','code')">Code</button>
+          </div>
+          <div class="tabContent active" id="opencv_hub-theory">
+            <div class="infoCard">
+              <h3>Convolutional Filters in Computer Vision</h3>
+              <p>CNNs apply learned filters (kernels) that slide across an image computing dot products, producing
+                feature maps that highlight edges, textures, patterns, and higher-level features as depth increases.</p>
+            </div>
+            <div class="metricRow">
+              <div class="metric">
+                <div class="val" style="color:var(--purple);">3×3</div>
+                <div class="key">Kernel Size</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--purple);">Sobel</div>
+                <div class="key">Edge Filter</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--purple);">Stride</div>
+                <div class="key">Step Size</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--purple);">Pool</div>
+                <div class="key">Reduction</div>
+              </div>
+            </div>
+          </div>
+          <div class="tabContent" id="opencv_hub-demo">
+            <div class="infoCard">
+              <h3>Image Filter Visualization</h3>
+              <div class="controlRow">
+                <div class="ctrl"><label>FILTER TYPE</label><select id="cvFilter">
+                    <option>Edge Detection (Sobel)</option>
+                    <option>Blur (Gaussian)</option>
+                    <option>Sharpen</option>
+                    <option>Emboss</option>
+                  </select></div>
+                <button class="runBtn" style="border-color:rgba(155,89,255,.4);color:var(--purple);"
+                  onclick="applyFilter()">▶ APPLY FILTER</button>
+              </div>
+              <canvas class="vizCanvas" id="cvCanvas" height="200"></canvas>
+              <div class="outputBox" id="cvOutput">Click APPLY FILTER to visualize kernel operation...</div>
+            </div>
+          </div>
+          <div class="tabContent" id="opencv_hub-code">
+            <div class="codeBox">
+              <span style="color:#8899AA;"># Edge detection with Sobel operator</span><br>
+              <span style="color:#FF6B9D;">import</span> cv2, numpy as np<br><br>
+              img = cv2.imread(<span style="color:#FFD700;">'image.jpg'</span>, cv2.IMREAD_GRAYSCALE)<br>
+              sobelX = cv2.Sobel(img, cv2.CV_64F, <span style="color:#FFD700;">1</span>, <span
+                style="color:#FFD700;">0</span>, ksize=<span style="color:#FFD700;">3</span>)<br>
+              sobelY = cv2.Sobel(img, cv2.CV_64F, <span style="color:#FFD700;">0</span>, <span
+                style="color:#FFD700;">1</span>, ksize=<span style="color:#FFD700;">3</span>)<br>
+              magnitude = np.sqrt(sobelX**<span style="color:#FFD700;">2</span> + sobelY**<span
+                style="color:#FFD700;">2</span>)<br>
+              edges = np.uint8(magnitude / magnitude.max() * <span style="color:#FFD700;">255</span>)
+            </div>
+          </div>
+        </div>
+
+        <div id="cnn_visualizer" class="modulePage">
+          <div class="moduleHeader">
+            <div class="moduleHeaderIcon">🔭</div>
+            <div>
+              <div class="moduleHeaderName">CNN ARCHITECTURE VISUALIZER</div>
+              <div class="moduleHeaderDesc">Build CNN pipelines · Layer-by-layer feature maps · Architecture design
+              </div>
+            </div>
+            <div class="activeTag">● MODULE ACTIVE</div>
+          </div>
+          <div class="tabRow">
+            <button class="tabBtn active" onclick="switchTab('cnn_visualizer','theory')">Theory</button>
+            <button class="tabBtn" onclick="switchTab('cnn_visualizer','demo')">Build CNN</button>
+            <button class="tabBtn" onclick="switchTab('cnn_visualizer','code')">Code</button>
+          </div>
+          <div class="tabContent active" id="cnn_visualizer-theory">
+            <div class="infoCard">
+              <h3>CNN Architecture</h3>
+              <p>Convolutional Neural Networks stack Conv → ReLU → Pool layers to extract hierarchical features. Early
+                layers learn edges and simple patterns; deeper layers learn complex objects and semantic concepts.</p>
+            </div>
+          </div>
+          <div class="tabContent" id="cnn_visualizer-demo">
+            <div class="infoCard">
+              <h3>CNN Architecture Builder</h3>
+              <div class="controlRow">
+                <div class="ctrl"><label>CONV LAYERS</label><input type="range" min="1" max="5" value="3" id="cnnLayers"
+                    oninput="document.getElementById('cnnLayersVal').textContent=this.value" /><span id="cnnLayersVal"
+                    style="font-size:.7rem;color:var(--blue);">3</span></div>
+                <div class="ctrl"><label>FILTERS</label><select id="cnnFilters">
+                    <option>16</option>
+                    <option>32</option>
+                    <option>64</option>
+                    <option>128</option>
+                  </select></div>
+                <button class="runBtn" onclick="buildCNN()">▶ VISUALIZE</button>
+              </div>
+              <canvas class="vizCanvas" id="cnnCanvas" height="200"></canvas>
+              <div class="outputBox" id="cnnOutput">Click VISUALIZE to build CNN architecture...</div>
+            </div>
+          </div>
+          <div class="tabContent" id="cnn_visualizer-code">
+            <div class="codeBox">
+              model = nn.Sequential(<br>
+              &nbsp;&nbsp;nn.Conv2d(<span style="color:#FFD700;">3</span>, <span style="color:#FFD700;">32</span>,
+              kernel_size=<span style="color:#FFD700;">3</span>, padding=<span style="color:#FFD700;">1</span>),<br>
+              &nbsp;&nbsp;nn.ReLU(),<br>
+              &nbsp;&nbsp;nn.MaxPool2d(<span style="color:#FFD700;">2</span>),<br>
+              &nbsp;&nbsp;nn.Conv2d(<span style="color:#FFD700;">32</span>, <span style="color:#FFD700;">64</span>,
+              kernel_size=<span style="color:#FFD700;">3</span>, padding=<span style="color:#FFD700;">1</span>),<br>
+              &nbsp;&nbsp;nn.ReLU(),<br>
+              &nbsp;&nbsp;nn.MaxPool2d(<span style="color:#FFD700;">2</span>),<br>
+              &nbsp;&nbsp;nn.Flatten(),<br>
+              &nbsp;&nbsp;nn.Linear(<span style="color:#FFD700;">64</span>*<span style="color:#FFD700;">8</span>*<span
+                style="color:#FFD700;">8</span>, <span style="color:#FFD700;">10</span>)<br>
+              )
+            </div>
+          </div>
+        </div>
+
+        <div id="loss_optimizers" class="modulePage">
+          <div class="moduleHeader">
+            <div class="moduleHeaderIcon">📉</div>
+            <div>
+              <div class="moduleHeaderName" style="color:var(--gold);">LOSS & OPTIMIZERS</div>
+              <div class="moduleHeaderDesc">Loss landscapes · Optimizer paths · Gradient descent variants</div>
+            </div>
+            <div class="activeTag">● MODULE ACTIVE</div>
+          </div>
+          <div class="tabRow">
+            <button class="tabBtn active" onclick="switchTab('loss_optimizers','theory')">Theory</button>
+            <button class="tabBtn" onclick="switchTab('loss_optimizers','demo')">Loss Landscape</button>
+            <button class="tabBtn" onclick="switchTab('loss_optimizers','code')">Code</button>
+          </div>
+          <div class="tabContent active" id="loss_optimizers-theory">
+            <div class="infoCard">
+              <h3>Loss Functions & Optimizers</h3>
+              <p>The loss function measures model error. Common choices: <strong style="color:var(--gold);">MSE</strong>
+                for regression, <strong style="color:var(--gold);">Cross-Entropy</strong> for classification. Optimizers
+                navigate the loss landscape: SGD, Adam (adaptive moments), RMSprop, and AdaGrad all take different paths
+                to the minimum.</p>
+            </div>
+            <div class="metricRow">
+              <div class="metric">
+                <div class="val" style="color:var(--gold);">SGD</div>
+                <div class="key">Classic</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--gold);">Adam</div>
+                <div class="key">Adaptive</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--gold);">MSE</div>
+                <div class="key">Regression Loss</div>
+              </div>
+              <div class="metric">
+                <div class="val" style="color:var(--gold);">CE</div>
+                <div class="key">Class Loss</div>
+              </div>
+            </div>
+          </div>
+          <div class="tabContent" id="loss_optimizers-demo">
+            <div class="infoCard">
+              <h3>Optimizer Path on Loss Landscape</h3>
+              <div class="controlRow">
+                <div class="ctrl"><label>OPTIMIZER</label><select id="optType">
+                    <option>SGD</option>
+                    <option>Adam</option>
+                    <option>RMSprop</option>
+                  </select></div>
+                <div class="ctrl"><label>LEARNING RATE</label><input type="range" min="0.001" max="0.5" step="0.001"
+                    value="0.05" id="optLR" oninput="document.getElementById('optLRVal').textContent=this.value" /><span
+                    id="optLRVal" style="font-size:.7rem;color:var(--gold);">0.05</span></div>
+                <button class="runBtn" style="border-color:rgba(255,215,0,.4);color:var(--gold);"
+                  onclick="runOptimizer()">▶ OPTIMIZE</button>
+              </div>
+              <canvas class="vizCanvas" id="optCanvas" height="200"></canvas>
+              <div class="outputBox" id="optOutput">Click OPTIMIZE to simulate gradient descent...</div>
+            </div>
+          </div>
+          <div class="tabContent" id="loss_optimizers-code">
+            <div class="codeBox">
+              <span style="color:#8899AA;"># Adam optimizer from scratch</span><br>
+              <span style="color:#FF6B9D;">def</span> <span style="color:#00FF88;">adam_step</span>(params, grads, m, v,
+              t, lr=<span style="color:#FFD700;">0.001</span>):<br>
+              &nbsp;&nbsp;β1, β2, ε = <span style="color:#FFD700;">0.9</span>, <span
+                style="color:#FFD700;">0.999</span>, <span style="color:#FFD700;">1e-8</span><br>
+              &nbsp;&nbsp;m = β1 * m + (<span style="color:#FFD700;">1</span> - β1) * grads<br>
+              &nbsp;&nbsp;v = β2 * v + (<span style="color:#FFD700;">1</span> - β2) * grads**<span
+                style="color:#FFD700;">2</span><br>
+              &nbsp;&nbsp;m_hat = m / (<span style="color:#FFD700;">1</span> - β1**t)<br>
+              &nbsp;&nbsp;v_hat = v / (<span style="color:#FFD700;">1</span> - β2**t)<br>
+              &nbsp;&nbsp;params -= lr * m_hat / (np.sqrt(v_hat) + ε)<br>
+              &nbsp;&nbsp;<span style="color:#FF6B9D;">return</span> params, m, v
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════════════ FACE ATTENDANCE MODULE ═══════════════════ -->
+        <div id="face_attendance" class="modulePage">
+          <div class="moduleHeader">
+            <div class="moduleHeaderIcon">📷</div>
+            <div>
+              <div class="moduleHeaderName">FACE ATTENDANCE SYSTEM</div>
+              <div class="moduleHeaderDesc">Real-time face detection · Register faces · Auto-mark attendance</div>
+            </div>
+          </div>
+          <div class="tabRow">
+            <button class="tabBtn active" onclick="switchTab('face_attendance','camera')">Camera</button>
+            <button class="tabBtn" onclick="switchTab('face_attendance','log')">Attendance Log</button>
+            <button class="tabBtn" onclick="switchTab('face_attendance','info')">How It Works</button>
+          </div>
+
+          <!-- CAMERA TAB -->
+          <div class="tabContent active" id="face_attendance-camera">
+            <div style="display:grid;grid-template-columns:1fr 300px;gap:1rem;margin-top:1rem;">
+              <!-- Camera feed -->
+              <div>
+                <div id="faceStatusBar" style="background:rgba(0,191,255,0.07);border:1px solid rgba(0,191,255,0.2);border-radius:8px;padding:8px 14px;margin-bottom:10px;font-family:'Space Mono',monospace;font-size:0.72rem;color:var(--dim);display:flex;align-items:center;gap:10px;">
+                  <div id="faceStatusDot" style="width:8px;height:8px;border-radius:50%;background:var(--dim);flex-shrink:0;"></div>
+                  <span id="faceStatusTxt">Camera not started</span>
+                </div>
+                <div style="position:relative;background:#000;border-radius:10px;overflow:hidden;border:1px solid rgba(0,191,255,0.2);">
+                  <video id="faceVideo" autoplay muted playsinline style="width:100%;display:block;max-height:420px;object-fit:cover;"></video>
+                  <canvas id="faceCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></canvas>
+                  <div id="facePlaceholder" style="width:100%;height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--dim);font-family:'Space Mono',monospace;font-size:0.75rem;gap:12px;">
+                    <div style="font-size:2.5rem;">📷</div>
+                    <div>Click "Start Camera" to begin</div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+                  <button id="startCamBtn" onclick="startFaceCamera()" style="flex:1;padding:9px 16px;background:linear-gradient(135deg,rgba(0,191,255,.15),rgba(0,80,200,.2));border:1px solid rgba(0,191,255,.4);border-radius:7px;color:var(--blue);font-family:'Orbitron',monospace;font-size:0.7rem;letter-spacing:1px;cursor:pointer;transition:all .3s;">▶ START CAMERA</button>
+                  <button onclick="stopFaceCamera()" style="flex:1;padding:9px 16px;background:rgba(255,107,157,.08);border:1px solid rgba(255,107,157,.3);border-radius:7px;color:var(--pink);font-family:'Orbitron',monospace;font-size:0.7rem;letter-spacing:1px;cursor:pointer;transition:all .3s;">■ STOP</button>
+                  <button onclick="captureSnapshot()" style="flex:1;padding:9px 16px;background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);border-radius:7px;color:var(--gold);font-family:'Orbitron',monospace;font-size:0.7rem;letter-spacing:1px;cursor:pointer;transition:all .3s;">📸 SNAPSHOT</button>
+                </div>
+              </div>
+
+              <!-- Controls panel -->
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <!-- Register face -->
+                <div style="background:rgba(0,255,136,.05);border:1px solid rgba(0,255,136,.2);border-radius:10px;padding:14px;">
+                  <div style="font-family:'Orbitron',monospace;font-size:0.7rem;color:var(--green);letter-spacing:2px;margin-bottom:10px;">REGISTER FACE</div>
+                  <input id="regName" type="text" placeholder="Enter name..." style="width:100%;background:rgba(0,0,0,.3);border:1px solid rgba(0,255,136,.2);border-radius:6px;padding:8px 10px;color:var(--text);font-family:'Space Mono',monospace;font-size:0.75rem;outline:none;box-sizing:border-box;margin-bottom:8px;" />
+                  <input id="regId" type="text" placeholder="ID / Roll No..." style="width:100%;background:rgba(0,0,0,.3);border:1px solid rgba(0,255,136,.2);border-radius:6px;padding:8px 10px;color:var(--text);font-family:'Space Mono',monospace;font-size:0.75rem;outline:none;box-sizing:border-box;margin-bottom:8px;" />
+                  <button onclick="registerFace()" style="width:100%;padding:9px;background:linear-gradient(135deg,rgba(0,255,136,.2),rgba(0,160,70,.2));border:1px solid rgba(0,255,136,.4);border-radius:7px;color:var(--green);font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:1px;cursor:pointer;">✚ REGISTER FACE</button>
+                  <div id="regMsg" style="margin-top:6px;font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--dim);min-height:16px;text-align:center;"></div>
+                </div>
+
+                <!-- Detection info -->
+                <div style="background:rgba(0,191,255,.04);border:1px solid rgba(0,191,255,.15);border-radius:10px;padding:14px;">
+                  <div style="font-family:'Orbitron',monospace;font-size:0.7rem;color:var(--blue);letter-spacing:2px;margin-bottom:10px;">DETECTION</div>
+                  <div id="detectionInfo" style="font-family:'Space Mono',monospace;font-size:0.68rem;color:var(--dim);line-height:2;">
+                    Faces: <span id="faceCount" style="color:var(--blue);">0</span><br>
+                    Registered: <span id="regCount" style="color:var(--green);">0</span><br>
+                    Mode: <span id="detMode" style="color:var(--gold);">Detect</span>
+                  </div>
+                  <button onclick="markAttendance()" style="width:100%;margin-top:10px;padding:9px;background:linear-gradient(135deg,rgba(255,215,0,.15),rgba(200,140,0,.15));border:1px solid rgba(255,215,0,.3);border-radius:7px;color:var(--gold);font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:1px;cursor:pointer;">✓ MARK ATTENDANCE</button>
+                </div>
+
+                <!-- Registered faces list -->
+                <div style="background:rgba(155,89,255,.04);border:1px solid rgba(155,89,255,.15);border-radius:10px;padding:14px;flex:1;overflow:hidden;">
+                  <div style="font-family:'Orbitron',monospace;font-size:0.7rem;color:var(--purple);letter-spacing:2px;margin-bottom:8px;">REGISTERED</div>
+                  <div id="registeredList" style="font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--dim);max-height:140px;overflow-y:auto;line-height:2;">
+                    <div style="color:var(--dim);font-style:italic;">No faces registered yet</div>
+                  </div>
+                  <button onclick="clearRegistered()" style="width:100%;margin-top:8px;padding:7px;background:rgba(255,107,157,.06);border:1px solid rgba(255,107,157,.2);border-radius:6px;color:var(--pink);font-family:'Space Mono',monospace;font-size:0.62rem;cursor:pointer;">Clear All</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOG TAB -->
+          <div class="tabContent" id="face_attendance-log">
+            <div style="margin-top:1rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <div style="font-family:'Orbitron',monospace;font-size:0.8rem;color:var(--blue);letter-spacing:2px;">ATTENDANCE RECORD</div>
+                <div style="display:flex;gap:8px;">
+                  <button onclick="exportAttendance()" style="padding:6px 14px;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);border-radius:6px;color:var(--green);font-family:'Space Mono',monospace;font-size:0.65rem;cursor:pointer;">📥 EXPORT CSV</button>
+                  <button onclick="clearAttendance()" style="padding:6px 14px;background:rgba(255,107,157,.07);border:1px solid rgba(255,107,157,.25);border-radius:6px;color:var(--pink);font-family:'Space Mono',monospace;font-size:0.65rem;cursor:pointer;">🗑 CLEAR LOG</button>
+                </div>
+              </div>
+              <div style="background:rgba(0,0,0,.3);border:1px solid rgba(0,191,255,.1);border-radius:10px;overflow:hidden;">
+                <table id="attendanceTable" style="width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:0.72rem;">
+                  <thead>
+                    <tr style="background:rgba(0,191,255,.08);">
+                      <th style="padding:10px 14px;text-align:left;color:var(--blue);font-weight:400;letter-spacing:1px;">#</th>
+                      <th style="padding:10px 14px;text-align:left;color:var(--blue);font-weight:400;letter-spacing:1px;">NAME</th>
+                      <th style="padding:10px 14px;text-align:left;color:var(--blue);font-weight:400;letter-spacing:1px;">ID</th>
+                      <th style="padding:10px 14px;text-align:left;color:var(--blue);font-weight:400;letter-spacing:1px;">TIME</th>
+                      <th style="padding:10px 14px;text-align:left;color:var(--blue);font-weight:400;letter-spacing:1px;">STATUS</th>
+                    </tr>
+                  </thead>
+                  <tbody id="attendanceTbody">
+                    <tr><td colspan="5" style="padding:20px;text-align:center;color:var(--dim);">No attendance records yet</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- INFO TAB -->
+          <div class="tabContent" id="face_attendance-info">
+            <div class="theoryBlock" style="margin-top:1rem;">
+              <h3 style="color:var(--blue);">📷 Face Attendance System</h3>
+              <p>This module uses <strong style="color:var(--gold);">face-api.js</strong> — a JavaScript face recognition library built on TensorFlow.js. It runs entirely in the browser — no server required.</p>
+              <h4 style="color:var(--pink);margin-top:1rem;">How It Works</h4>
+              <p><strong style="color:var(--blue);">1. Face Detection</strong> — Uses the SSD MobileNet v1 model to locate faces in each video frame using bounding boxes.</p>
+              <p style="margin-top:8px;"><strong style="color:var(--gold);">2. Landmark Detection</strong> — Identifies 68 facial landmarks (eyes, nose, jaw) for precise alignment.</p>
+              <p style="margin-top:8px;"><strong style="color:var(--green);">3. Face Recognition</strong> — Generates a 128-dimensional embedding vector (descriptor) unique to each face.</p>
+              <p style="margin-top:8px;"><strong style="color:var(--purple);">4. Attendance</strong> — Compares live descriptors to registered ones using Euclidean distance (threshold 0.5).</p>
+              <h4 style="color:var(--pink);margin-top:1rem;">Usage</h4>
+              <p>1. Start the camera → 2. Enter a name and ID → 3. Click Register Face → 4. When recognized, click Mark Attendance to log the entry.</p>
+              <div style="background:rgba(255,107,157,.06);border:1px solid rgba(255,107,157,.2);border-radius:8px;padding:12px;margin-top:12px;font-size:0.8rem;">
+                ⚠️ <strong>Note:</strong> Models load from CDN on first use (~6MB). Requires camera permission. Recognition works best in good lighting with face clearly visible.
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- ═══════════════════════════════════════════════════════════════ -->
+
+      </div>
+    </div>
+  </div>
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // ██████╗ ██╗  ██╗ ██████╗ ███████╗███╗   ██╗██╗██╗  ██╗
+    // ██╔══██╗██║  ██║██╔═══██╗██╔════╝████╗  ██║██║╚██╗██╔╝
+    // ██████╔╝███████║██║   ██║█████╗  ██╔██╗ ██║██║ ╚███╔╝
+    // ██╔═══╝ ██╔══██║██║   ██║██╔══╝  ██║╚██╗██║██║ ██╔██╗
+    // ██║     ██║  ██║╚██████╔╝███████╗██║ ╚████║██║██╔╝ ██╗
+    // FULL VOICE ENGINE — CONTINUOUS LISTENING + TTS
+    // ═══════════════════════════════════════════════════════
+
+    const UNLOCK_CODE = 'phoenix arise';
+
+    // ═══════════════════════════════════════════════════════
+    // STATE
+    // ═══════════════════════════════════════════════════════
+    let phoenixActive = false;
+    let SR_active = false;
+    let SR_instance = null;
+    let SR_restartTimer = null;
+    let SR_intentional = false;
+    let waveInterval = null;
+    let speakBusy = false;
+    let lockSR = null;
+
+    // Chrome Garbage Collection fix reference 
+    window._phoenixTTSUtt = null;
+
+    const SR_CLASS = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const TTS_OK = 'speechSynthesis' in window;
+    const SR_OK = !!SR_CLASS;
+
+    // ═══════════════════════════════════════════════════════
+    // COMMAND TABLE (Expanded for Better Fuzzy Matching)
+    // ═══════════════════════════════════════════════════════
+    const COMMAND_MAP = {
+      perceptron: ['perceptron', 'single layer', 'multi layer', 'multilayer', 'mlp', 'neuron', 'neurons', 'classification', 'binary classifier', 'percept'],
+      forward_prop: ['forward', 'forward propagation', 'forward pass', 'activation', 'feedforward', 'feed forward', 'layers', 'neural network layers', 'propagate'],
+      backward_prop: ['backward', 'backpropagation', 'back propagation', 'backprop', 'gradient', 'gradients', 'training', 'chain rule', 'weight update', 'derivatives'],
+      sentiment_rnn: ['sentiment', 'rnn', 'recurrent', 'text analysis', 'emotion', 'language', 'sentence', 'words', 'natural language', 'nlp', 'lstm', 'analyze text'],
+      opencv_hub: ['vision', 'computer vision', 'image', 'images', 'filter', 'edge detection', 'opencv', 'camera', 'picture', 'photo', 'blur', 'sharpen', 'sobel', 'kernel', 'open c v'],
+      cnn_visualizer: ['cnn', 'convolutional', 'convolutional neural', 'feature map', 'convolution', 'architecture', 'conv layer', 'conv net', 'c n n'],
+      loss_optimizers: ['optimizer', 'optimizers', 'adam', 'gradient descent', 'sgd', 'mean squared', 'cross entropy', 'loss function', 'loss landscape', 'rmsprop', 'learning rate', 'loss and optimizer'],
+      face_attendance: ['face', 'attendance', 'camera', 'face detection', 'face recognition', 'register face', 'mark attendance', 'facial', 'recognition system', 'face scan'],
+    };
+
+    const MODULE_NAMES = {
+      perceptron: 'Perceptron Lab', forward_prop: 'Forward Propagation',
+      backward_prop: 'Backpropagation', sentiment_rnn: 'Sentiment RNN',
+      opencv_hub: 'Computer Vision Hub', cnn_visualizer: 'CNN Visualizer',
+      loss_optimizers: 'Loss & Optimizers',
+      face_attendance: 'Face Attendance'
+    };
+
+    const RESPONSES = {
+      wake: [
+        "Hello Sir, it's nice to meet you! Phoenix is now online. Neural Network Lab is fully operational. What shall we explore?",
+        "Phoenix has arisen, Sir. All neural network modules are loaded and ready. Speak your command.",
+        "I am Phoenix, rising from the code. Ready to illuminate the depths of neural networks. What would you like to discover?",
+      ],
+      open: [
+        "Navigating to {m} now, Sir.",
+        "Opening {m} for you. Let's dive in.",
+        "Launching {m}. Prepare to explore, Sir.",
+        "Right away, Sir. Bringing up {m} now.",
+      ],
+      explain: [
+        "Allow me to explain {m} in depth. Opening the theory section now, Sir.",
+        "Excellent question, Sir. Here is a comprehensive explanation of {m}.",
+        "Of course. I will illuminate {m} for you now, Sir.",
+      ],
+      example: [
+        "Certainly, Sir! Loading a live example in {m} with full step-by-step explanation.",
+        "Of course, Sir. Preparing a demonstration in {m}. Watch and learn.",
+        "Activating example mode in {m}, Sir.",
+      ],
+      not_found: [
+        "I didn't quite catch that, Sir. You can say things like: show me perceptron, open CNN, explain backpropagation, or open sentiment analysis.",
+        "Command unclear, Sir. Try saying: open perceptron, show CNN, explain gradient descent, or launch sentiment R N N.",
+        "I'm listening, Sir, but didn't recognise that. Please mention a topic such as perceptron, forward propagation, C N N, sentiment, vision, or optimizers.",
+      ],
+      sleep: [
+        "Going dormant, Sir. Say phoenix arise whenever you need me again.",
+        "Phoenix returning to standby. The lab remains at your service, Sir.",
+        "Understood, Sir. Entering sleep mode. Just say phoenix arise to wake me.",
+      ],
+      standby_warn: [
+        "I'm in standby mode, Sir. Please say phoenix arise to activate me first.",
+      ],
+    };
+
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function resp(type, mod) { let t = pick(RESPONSES[type] || RESPONSES.not_found); return mod ? t.replace('{m}', mod) : t; }
+
+    // Enhanced fuzzy matching
+    function matchModule(text) {
+      const t = text.toLowerCase().replace(/[^\w\s]/g, ''); // strip punctuation
+      for (const [mod, keys] of Object.entries(COMMAND_MAP)) {
+        if (keys.some(k => t.includes(k.replace(/[^\w\s]/g, '')))) return mod;
+      }
+      return null;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // NAVIGATION
+    // ═══════════════════════════════════════════════════════
+    function navigate(module) {
+      document.querySelectorAll('.navBtn').forEach(btn =>
+        btn.classList.toggle('active', btn.dataset.module === module));
+      document.getElementById('homePage').classList.remove('active');
+      document.querySelectorAll('.modulePage').forEach(p => p.classList.remove('active'));
+      const icons = { perceptron: '🧠', forward_prop: '⚡', backward_prop: '🔄', sentiment_rnn: '💬', opencv_hub: '👁️', cnn_visualizer: '🔭', loss_optimizers: '📉', face_attendance: '📷' };
+      const names = { perceptron: 'PERCEPTRON LAB', forward_prop: 'FORWARD PROPAGATION', backward_prop: 'BACKPROPAGATION', sentiment_rnn: 'SENTIMENT RNN', opencv_hub: 'COMPUTER VISION', cnn_visualizer: 'CNN VISUALIZER', loss_optimizers: 'LOSS & OPTIMIZERS', face_attendance: 'FACE ATTENDANCE' };
+      if (module === 'home') {
+        document.getElementById('homePage').classList.add('active');
+        document.getElementById('pageTitle').textContent = '🏠 HOME';
+      } else {
+        const page = document.getElementById(module);
+        if (page) { page.classList.add('active'); }
+        document.getElementById('pageTitle').textContent = `${icons[module] || ''} ${names[module] || module.toUpperCase()}`;
+      }
+    }
+
+    function switchTab(module, tab) {
+      const tabs = document.querySelectorAll(`#${module} .tabBtn`);
+      const contents = document.querySelectorAll(`#${module} .tabContent`);
+      tabs.forEach(btn => btn.classList.toggle('active',
+        btn.textContent === 'Theory' && tab === 'theory' ||
+        btn.textContent === 'Code' && tab === 'code' ||
+        (tab === 'demo' && btn.textContent !== 'Theory' && btn.textContent !== 'Code')));
+      contents.forEach(c => c.classList.toggle('active', c.id.endsWith('-' + tab)));
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // COMMAND PROCESSOR
+    // ═══════════════════════════════════════════════════════
+    function processCommand(text) {
+      const t = text.toLowerCase().trim();
+      if (!t) return;
+
+      // ── Wake word ──────────────────────────────────────
+      const isWake = (t.includes('phoenix') && (t.includes('arise') || t.includes('rise') || t.includes('wake') || t.includes('start') || t.includes('hey')));
+      if (isWake) {
+        setPhoenixActive(true);
+        const r = resp('wake');
+        addMessage('phoenix', r);
+        speak(r);
+        return;
+      }
+
+      // ── Standby guard ─────────────────
+      if (!phoenixActive) {
+        if (t.includes('phoenix') || t.includes('computer') || t.includes('system') || t.includes('assistant')) {
+          const r = resp('standby_warn');
+          addMessage('phoenix', r);
+          speak(r);
+        }
+        return;
+      }
+
+      // ── Sleep ─────────────────────────────────────────
+      if (t.includes('sleep') || t.includes('standby') || t.includes('goodbye') || t.includes('good night') || (t.includes('bye') && t.length < 20)) {
+        setPhoenixActive(false);
+        const r = resp('sleep');
+        addMessage('phoenix', r);
+        speak(r);
+        return;
+      }
+
+      // ── Home ──────────────────────────────────────────
+      if (t.includes('home') || t.includes('main menu') || t.includes('go back')) {
+        navigate('home');
+        const r = 'Returning to the home dashboard, Sir.';
+        addMessage('phoenix', r); speak(r); showPhoenixBar(r); return;
+      }
+
+      // ── Module navigation ─────────────────────────────
+      const mod = matchModule(t);
+      if (mod) {
+        const name = MODULE_NAMES[mod];
+        let r;
+        const isExplain = /explain|what is|what are|tell me|describe|how does|theory/i.test(t);
+        const isExample = /example|demo|demonstrate|show me|sample|try|visualize/i.test(t);
+        if (isExplain) r = resp('explain', name);
+        else if (isExample) r = resp('example', name);
+        else r = resp('open', name);
+        addMessage('phoenix', r);
+        speak(r);
+        navigate(mod);
+        showPhoenixBar(r);
+        setTimeout(() => {
+          if (isExplain) switchTab(mod, 'theory');
+          else if (isExample) switchTab(mod, 'demo');
+        }, 300);
+        return;
+      }
+
+      // ── Not found ─────────────────────────────────────
+      const r = resp('not_found');
+      addMessage('phoenix', r);
+      speak(r);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // UI HELPERS
+    // ═══════════════════════════════════════════════════════
+    function setPhoenixActive(active) {
+      phoenixActive = active;
+      const st = document.getElementById('voiceStatus');
+      const txt = document.getElementById('statusText');
+      const dot = document.getElementById('statusDot2');
+      if (active) {
+        st.className = 'voiceStatus online';
+        txt.textContent = '🟢 ONLINE — Phoenix listening';
+        dot.style.background = 'var(--green)';
+      } else {
+        st.className = 'voiceStatus standby';
+        txt.textContent = '🔴 STANDBY — Say "phoenix arise"';
+        dot.style.background = 'var(--pink)';
+      }
+    }
+
+    function addMessage(role, text) {
+      const box = document.getElementById('chatBox');
+      const interim = box.querySelector('.interim');
+      if (interim) box.removeChild(interim);
+      const div = document.createElement('div');
+      div.className = `chatMsg ${role}`;
+      div.innerHTML = `<span>${role === 'phoenix' ? '🔮 ' : '👤 '}${text}</span>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function showInterim(text) {
+      const box = document.getElementById('chatBox');
+      let el = box.querySelector('.interim');
+      if (!el) {
+        el = document.createElement('div'); el.className = 'chatMsg user interim';
+        el.style.opacity = '0.5'; box.appendChild(el);
+      }
+      el.innerHTML = `<span>👤 ${text}…</span>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendVoice() {
+      const inp = document.getElementById('voiceText');
+      const text = inp.value.trim();
+      if (!text) return;
+      addMessage('user', text);
+      inp.value = '';
+      processCommand(text);
+    }
+
+    function clearChat() {
+      document.getElementById('chatBox').innerHTML = '';
+    }
+
+    function showPhoenixBar(text) {
+      const bar = document.getElementById('phoenixBar');
+      document.getElementById('phoenixBarText').textContent = text;
+      bar.classList.add('show');
+      setTimeout(() => bar.classList.remove('show'), 6000);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // TEXT-TO-SPEECH
+    // ═══════════════════════════════════════════════════════
+    // To fix autoplay policies, we call this silent speech once during a user click event (lockBtn)
+    function unlockAudioPlayback() {
+      if (!TTS_OK) return;
+      const silentUtt = new SpeechSynthesisUtterance('');
+      silentUtt.volume = 0;
+      window.speechSynthesis.speak(silentUtt);
+    }
+
+    function speak(text, onDoneCallback) {
+      if (!TTS_OK) { if (onDoneCallback) onDoneCallback(); return; }
+      window.speechSynthesis.cancel();
+      speakBusy = true;
+
+      // Temporarily pause SR so mic doesn't pick up Phoenix's own voice
+      if (SR_active && SR_instance) {
+        try { SR_instance.abort(); } catch (e) { }
+        SR_active = false;
+      }
+
+      const utt = new SpeechSynthesisUtterance(text);
+
+      // FIX: Attach utterance to window to stop Chrome's garbage collector
+      window._phoenixTTSUtt = utt;
+
+      utt.rate = 0.92;
+      utt.pitch = 0.85;
+      utt.volume = 1;
+
+      const voices = window.speechSynthesis.getVoices();
+      const preferred = voices.find(v =>
+        v.name === 'Google UK English Male' ||
+        v.name === 'Microsoft George - English (United Kingdom)' ||
+        v.name.includes('Daniel') ||
+        v.name.includes('Arthur') ||
+        (v.lang === 'en-GB' && !v.name.toLowerCase().includes('female'))
+      ) || voices.find(v => v.lang && v.lang.startsWith('en') && !v.name.toLowerCase().includes('female'))
+        || voices[0];
+      if (preferred) utt.voice = preferred;
+
+      // Chrome TTS cutoff fix — re-trigger every 14s for long utterances
+      let keepAlive = setInterval(() => {
+        if (window.speechSynthesis.speaking) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      }, 14000);
+
+      const handleSpeechEnd = () => {
+        clearInterval(keepAlive);
+        speakBusy = false;
+        if (onDoneCallback) onDoneCallback();
+        else if (SR_active === false && document.getElementById('micBtn').classList.contains('listening')) {
+          startSR();
+        }
+      };
+
+      utt.onend = handleSpeechEnd;
+      utt.onerror = (e) => {
+        clearInterval(keepAlive);
+        console.warn('TTS Error:', e);
+        handleSpeechEnd();
+      };
+
+      window.speechSynthesis.speak(utt);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // CONTINUOUS SPEECH RECOGNITION ENGINE
+    // ═══════════════════════════════════════════════════════
+    function toggleMic() {
+      if (!SR_OK) {
+        addMessage('phoenix',
+          'Speech recognition is not supported in this browser, Sir. Use Chrome or Edge for full voice support. You can still type commands below.');
+        speak('Speech recognition is not available. Please use Google Chrome or Microsoft Edge for voice commands, Sir.');
+        return;
+      }
+      const isListening = document.getElementById('micBtn').classList.contains('listening');
+      if (isListening) { stopSR(true); }
+      else { startSR(); }
+    }
+
+    function startSR() {
+      if (SR_active) return;
+
+      SR_intentional = false;
+      SR_active = true;
+
+      const btn = document.getElementById('micBtn');
+      btn.className = 'micBtn listening';
+      document.getElementById('micIcon').textContent = '🔴';
+      document.getElementById('micLabel').textContent = 'LISTENING…';
+      startWaveAnim();
+
+      _createSR();
+    }
+
+    function _createSR() {
+      if (SR_instance) {
+        try { SR_instance.abort(); } catch (e) { }
+        SR_instance = null;
+      }
+
+      const sr = new SR_CLASS();
+      sr.lang = 'en-US';
+      sr.continuous = true;
+      sr.interimResults = true;
+      sr.maxAlternatives = 1;
+      SR_instance = sr;
+
+      sr.onstart = () => {
+        console.log('[Phoenix SR] Listening…');
+      };
+
+      sr.onresult = (event) => {
+        let interim = '';
+        let finalText = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalText += transcript + ' ';
+          } else {
+            interim += transcript + ' ';
+          }
+        }
+
+        if (interim) showInterim(interim);
+
+        if (finalText.trim()) {
+          addMessage('user', finalText.trim());
+          processCommand(finalText.trim());
+        }
+      };
+
+      sr.onerror = (event) => {
+        console.warn('[Phoenix SR] Error:', event.error);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          SR_active = false;
+          stopSR(true);
+          addMessage('phoenix',
+            'Microphone access was denied, Sir. Please allow microphone permission in your browser and try again.');
+          speak('Microphone access denied. Please allow microphone permission and click the mic button again, Sir.');
+          return;
+        }
+        if (event.error === 'no-speech') {
+          _restartSR();
+          return;
+        }
+        if (event.error === 'network') {
+          addMessage('phoenix', 'Network error, Sir. Retrying…');
+          _restartSR(2000);
+          return;
+        }
+        _restartSR(500);
+      };
+
+      sr.onend = () => {
+        console.log('[Phoenix SR] Session ended. intentional:', SR_intentional);
+        if (!SR_intentional && SR_active) {
+          _restartSR(300);
+        }
+      };
+
+      try {
+        sr.start();
+      } catch (e) {
+        console.error('[Phoenix SR] Start error:', e);
+        _restartSR(1000);
+      }
+    }
+
+    function _restartSR(delay = 200) {
+      clearTimeout(SR_restartTimer);
+      SR_restartTimer = setTimeout(() => {
+        if (SR_active && !SR_intentional && !speakBusy) {
+          _createSR();
+        }
+      }, delay);
+    }
+
+    function stopSR(intentional = false) {
+      SR_intentional = intentional;
+      SR_active = false;
+      clearTimeout(SR_restartTimer);
+
+      if (SR_instance) {
+        try { SR_instance.abort(); } catch (e) { }
+        SR_instance = null;
+      }
+
+      const btn = document.getElementById('micBtn');
+      btn.className = 'micBtn idle';
+      document.getElementById('micIcon').textContent = '🎙️';
+      document.getElementById('micLabel').textContent = 'CLICK TO SPEAK';
+      stopWaveAnim();
+    }
+
+    function startWaveAnim() {
+      clearInterval(waveInterval);
+      const bars = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9'];
+      waveInterval = setInterval(() => {
+        bars.forEach(id => {
+          const h = 3 + Math.random() * 24;
+          const el = document.getElementById(id);
+          if (el) {
+            el.style.height = h + 'px';
+            el.style.background = h > 18 ? 'var(--pink)' : 'var(--blue)';
+          }
+        });
+      }, 75);
+    }
+
+    function stopWaveAnim() {
+      clearInterval(waveInterval);
+      ['w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7', 'w8', 'w9'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.style.height = '4px'; el.style.background = 'var(--blue)'; }
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // LOCK SCREEN  
+    // ═══════════════════════════════════════════════════════
+    function startLockSR() {
+      if (!SR_OK || lockSR) return;
+      const sr = new SR_CLASS();
+      sr.lang = 'en-US';
+      sr.continuous = true;
+      sr.interimResults = true;
+      lockSR = sr;
+
+      sr.onresult = (event) => {
+        let fullText = '';
+        for (let i = 0; i < event.results.length; i++) {
+          fullText += event.results[i][0].transcript.toLowerCase() + ' ';
+        }
+        const t = fullText.trim();
+        if (t) {
+          document.getElementById('lockInput').value = t;
+          if (t.includes('phoenix') && (t.includes('arise') || t.includes('rise') || t.includes('wake') || t.includes('start'))) {
+            stopLockSR();
+            tryUnlock(t);
+          }
+        }
+      };
+      sr.onerror = () => { lockSR = null; };
+      sr.onend = () => { if (lockSR) { setTimeout(startLockSR, 500); } };
+      try { sr.start(); } catch (e) { lockSR = null; }
+    }
+
+    function stopLockSR() {
+      if (lockSR) { try { lockSR.abort(); } catch (e) { } lockSR = null; }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // HERO 3D CANVAS
+    // ═══════════════════════════════════════════════════════
+    function initHeroCanvas() {
+      const canvas = document.getElementById('heroCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let W, H, nodes = [], pulses = [];
+
+      function resize() {
+        W = canvas.offsetWidth; H = canvas.offsetHeight;
+        canvas.width = W; canvas.height = H;
+        buildNet();
+      }
+
+      function buildNet() {
+        nodes = [];
+        const layers = [4, 7, 7, 7, 4, 2];
+        const lw = W / (layers.length + 1);
+        layers.forEach((n, li) => {
+          const lh = H / (n + 1);
+          for (let ni = 0; ni < n; ni++) {
+            nodes.push({
+              x: lw * (li + 1), y: lh * (ni + 1), layer: li, r: 4 + Math.random() * 3,
+              phase: Math.random() * Math.PI * 2, speed: 0.008 + Math.random() * 0.015,
+              bright: 0.4 + Math.random() * 0.6
+            });
+          }
+        });
+        for (let i = 0; i < 12; i++) addPulse();
+      }
+
+      function addPulse() {
+        const src = nodes.filter(n => n.layer < 5);
+        if (!src.length) return;
+        const a = src[Math.floor(Math.random() * src.length)];
+        const tgt = nodes.filter(n => n.layer === a.layer + 1);
+        if (!tgt.length) return;
+        const b = tgt[Math.floor(Math.random() * tgt.length)];
+        const colors = ['#00BFFF', '#FF6B9D', '#FFD700', '#00FF88', '#9B59FF'];
+        pulses.push({
+          x: a.x, y: a.y, tx: b.x, ty: b.y, t: 0, speed: 0.006 + Math.random() * 0.01,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+
+      let raf;
+      function draw(ts) {
+        ctx.clearRect(0, 0, W, H);
+        const t = ts * 0.001;
+        // Connections
+        for (let a = 0; a < nodes.length; a++) {
+          for (let b = 0; b < nodes.length; b++) {
+            if (nodes[b].layer === nodes[a].layer + 1) {
+              const alpha = 0.03 + 0.025 * Math.sin(t * 0.4 + a * 0.09 + b * 0.06);
+              ctx.strokeStyle = `rgba(0,191,255,${alpha})`;
+              ctx.lineWidth = 0.5;
+              ctx.beginPath(); ctx.moveTo(nodes[a].x, nodes[a].y); ctx.lineTo(nodes[b].x, nodes[b].y); ctx.stroke();
+            }
+          }
+        }
+        // Nodes
+        nodes.forEach(n => {
+          const p = 0.5 + 0.5 * Math.sin(t * n.speed * 60 + n.phase);
+          const r = n.r * (1 + 0.25 * p);
+          const al = 0.35 + 0.55 * n.bright * p;
+          const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r * 3);
+          g.addColorStop(0, `rgba(0,191,255,${al})`);
+          g.addColorStop(0.5, `rgba(0,80,200,${al * 0.35})`);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.beginPath(); ctx.arc(n.x, n.y, r * 3, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+          ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(0,191,255,${al})`; ctx.fill();
+          ctx.strokeStyle = `rgba(100,220,255,${al * 0.7})`; ctx.lineWidth = 0.8; ctx.stroke();
+        });
+        // Pulses
+        pulses.forEach((p, i) => {
+          p.t += p.speed;
+          if (p.t > 1) { pulses.splice(i, 1); addPulse(); return; }
+          const px = p.x + (p.tx - p.x) * p.t;
+          const py = p.y + (p.ty - p.y) * p.t;
+          const pg = ctx.createRadialGradient(px, py, 0, px, py, 9);
+          pg.addColorStop(0, p.color + 'cc');
+          pg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.fillStyle = pg; ctx.fill();
+        });
+        // Particles
+        for (let i = 0; i < 6; i++) {
+          const px = (Math.sin(t * 0.25 + i * 1.1) * 0.42 + 0.5) * W;
+          const py = (Math.cos(t * 0.18 + i * 0.85) * 0.42 + 0.5) * H;
+          ctx.beginPath(); ctx.arc(px, py, 1.2, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255,215,0,${0.2 + 0.3 * Math.sin(t + i)})`; ctx.fill();
+        }
+        raf = requestAnimationFrame(draw);
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+      raf = requestAnimationFrame(draw);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // MODULE DEMOS
+    // ═══════════════════════════════════════════════════════
+
+    // PERCEPTRON
+    function runPerceptron() {
+      const lr = parseFloat(document.getElementById('percLR').value);
+      const epochs = parseInt(document.getElementById('percEp').value);
+      const dataset = document.getElementById('percData').value;
+      const canvas = document.getElementById('percCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width = canvas.offsetWidth, H = canvas.height = 200;
+
+      const data = {
+        'AND Gate': { X: [[0, 0], [0, 1], [1, 0], [1, 1]], y: [0, 0, 0, 1] },
+        'OR Gate': { X: [[0, 0], [0, 1], [1, 0], [1, 1]], y: [0, 1, 1, 1] },
+        'XOR Gate': { X: [[0, 0], [0, 1], [1, 0], [1, 1]], y: [0, 1, 1, 0] },
+      }[dataset];
+
+      let w = [Math.random() - 0.5, Math.random() - 0.5], b = 0;
+      let losses = [];
+      for (let e = 0; e < epochs; e++) {
+        let err = 0;
+        data.X.forEach((xi, i) => {
+          const z = xi[0] * w[0] + xi[1] * w[1] + b;
+          const pred = z >= 0 ? 1 : 0;
+          const delta = data.y[i] - pred;
+          w[0] += lr * delta * xi[0]; w[1] += lr * delta * xi[1]; b += lr * delta;
+          err += Math.abs(delta);
+        });
+        losses.push(err);
+      }
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#020810'; ctx.fillRect(0, 0, W, H);
+
+      // Draw loss curve
+      const mxL = Math.max(...losses, 1);
+      ctx.strokeStyle = 'rgba(0,191,255,.4)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      losses.forEach((l, i) => {
+        const x = 20 + i * (W - 40) / losses.length;
+        const y = H - 20 - (l / mxL) * (H - 40);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Draw decision boundary + points
+      const scale = W / 4;
+      const ox = W / 4, oy = H / 2;
+      data.X.forEach((xi, i) => {
+        const px = ox + xi[0] * scale * 2;
+        const py = oy - xi[1] * scale * 2;
+        ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fillStyle = data.y[i] === 1 ? 'rgba(0,255,136,.8)' : 'rgba(255,107,157,.8)'; ctx.fill();
+        ctx.strokeStyle = 'white'; ctx.lineWidth = 1; ctx.stroke();
+      });
+
+      const acc = data.X.filter((xi, i) => { const z = xi[0] * w[0] + xi[1] * w[1] + b; return (z >= 0 ? 1 : 0) === data.y[i]; }).length / data.X.length;
+      document.getElementById('percOutput').innerHTML =
+        `✅ Training complete!\n📊 Final Accuracy: ${(acc * 100).toFixed(0)}%\n⚖️ Final Weights: w1=${w[0].toFixed(4)}, w2=${w[1].toFixed(4)}, b=${b.toFixed(4)}\n📉 Final Loss: ${losses[losses.length - 1]}\n🔵 Green = class 1 | 🔴 Red = class 0\n📈 Blue curve = loss over ${epochs} epochs`;
+    }
+
+    // FORWARD PROP
+    function runForwardProp() {
+      const canvas = document.getElementById('fpCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width = canvas.offsetWidth, H = canvas.height = 200;
+      const layers = parseInt(document.getElementById('fpLayers').value);
+      const act = document.getElementById('fpActivation').value;
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#020810'; ctx.fillRect(0, 0, W, H);
+
+      const nodesPerLayer = [4, ...Array.from({ length: layers - 2 }, () => 5), 3];
+      const layerX = Array.from({ length: layers }, (_, i) => 60 + i * (W - 120) / (layers - 1));
+      const allNodes = [];
+
+      nodesPerLayer.forEach((n, li) => {
+        const lnodes = [];
+        for (let ni = 0; ni < n; ni++) {
+          const y = H / 2 + (ni - (n - 1) / 2) * 35;
+          const val = Math.random();
+          lnodes.push({ x: layerX[li], y, val });
+        }
+        allNodes.push(lnodes);
+      });
+
+      // Draw connections
+      for (let li = 0; li < layers - 1; li++) {
+        allNodes[li].forEach(a => {
+          allNodes[li + 1].forEach(b => {
+            const alpha = 0.08 + 0.06 * Math.random();
+            ctx.strokeStyle = `rgba(0,191,255,${alpha})`; ctx.lineWidth = 0.7;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          });
+        });
+      }
+
+      // Draw nodes with activation coloring
+      const actColors = ['rgba(255,215,0,', 'rgba(0,191,255,', 'rgba(0,255,136,'];
+      allNodes.forEach((layer, li) => {
+        layer.forEach(n => {
+          const r = 10 + n.val * 4;
+          const al = 0.5 + n.val * 0.5;
+          const col = li === 0 ? 'rgba(255,107,157,' : li === layers - 1 ? 'rgba(0,255,136,' : 'rgba(0,191,255,';
+          const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r * 2);
+          g.addColorStop(0, col + al + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.beginPath(); ctx.arc(n.x, n.y, r * 2, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+          ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+          ctx.fillStyle = col + al + ')'; ctx.fill();
+        });
+      });
+
+      const fns = { 'ReLU': 'max(0, z)', 'Sigmoid': '1/(1+e^(-z))', 'Tanh': 'tanh(z)' };
+      document.getElementById('fpOutput').textContent =
+        `⚡ Forward pass complete!\n🏗️ Architecture: ${nodesPerLayer.join(' → ')}\n⚙️ Activation: ${act} — f(z) = ${fns[act]}\n✅ Output layer: ${allNodes[layers - 1].map(n => n.val.toFixed(3)).join(', ')}\n🔴 Input | 🔵 Hidden | 🟢 Output`;
+    }
+
+    // BACKPROP
+    function runBackprop() {
+      const canvas = document.getElementById('bpCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width = canvas.offsetWidth, H = canvas.height = 200;
+      const lr = parseFloat(document.getElementById('bpLR').value);
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#020810'; ctx.fillRect(0, 0, W, H);
+
+      // Visualize gradient flow: arrows going right→left in pink
+      const layers = [3, 5, 5, 3, 1];
+      const layerX = Array.from({ length: layers.length }, (_, i) => 40 + i * (W - 80) / (layers.length - 1));
+      const allNodes = layers.map((n, li) => {
+        const lnodes = [];
+        for (let ni = 0; ni < n; ni++) {
+          lnodes.push({ x: layerX[li], y: H / 2 + (ni - (n - 1) / 2) * 38, g: Math.random() });
+        }
+        return lnodes;
+      });
+
+      // Forward connections
+      for (let li = 0; li < layers.length - 1; li++) {
+        allNodes[li].forEach(a => {
+          allNodes[li + 1].forEach(b => {
+            ctx.strokeStyle = 'rgba(0,191,255,0.06)'; ctx.lineWidth = 0.6;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          });
+        });
+      }
+
+      // Gradient flow arrows (right to left, pink)
+      for (let li = layers.length - 1; li > 0; li--) {
+        allNodes[li].forEach((b, bi) => {
+          const a = allNodes[li - 1][bi % allNodes[li - 1].length];
+          const grad = b.g;
+          const alpha = 0.2 + grad * 0.6;
+          ctx.strokeStyle = `rgba(255,107,157,${alpha})`; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y);
+          // Arrow
+          const ang = Math.atan2(a.y - b.y, a.x - b.x);
+          const hx = a.x - 12 * Math.cos(ang), hy = a.y - 12 * Math.sin(ang);
+          ctx.lineTo(hx + 6 * Math.cos(ang + Math.PI / 6), hy + 6 * Math.sin(ang + Math.PI / 6));
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(hx + 6 * Math.cos(ang - Math.PI / 6), hy + 6 * Math.sin(ang - Math.PI / 6));
+          ctx.stroke();
+        });
+      }
+
+      // Nodes
+      allNodes.forEach((layer, li) => {
+        layer.forEach(n => {
+          const col = li === layers.length - 1 ? 'rgba(255,107,157,' : 'rgba(0,191,255,';
+          ctx.beginPath(); ctx.arc(n.x, n.y, 9, 0, Math.PI * 2);
+          ctx.fillStyle = col + '0.7)'; ctx.fill();
+          // gradient label
+          ctx.fillStyle = 'rgba(255,215,0,.8)'; ctx.font = '8px Space Mono';
+          ctx.fillText(`∂${n.g.toFixed(2)}`, n.x - 12, n.y - 13);
+        });
+      });
+
+      document.getElementById('bpOutput').textContent =
+        `🔄 Gradient computation complete!\n📐 Learning Rate: ${lr}\n📊 Output gradient: ${allNodes[allNodes.length - 1].map(n => n.g.toFixed(4)).join(', ')}\n🩷 Pink arrows = gradient flow (right → left)\n⚡ Weight update: Δw = -${lr} × ∂L/∂w`;
+    }
+
+    // SENTIMENT
+    function analyzeSentiment() {
+      const text = document.getElementById('sentText').value.trim();
+      if (!text) return;
+
+      const positive = ['great', 'amazing', 'excellent', 'good', 'love', 'fantastic', 'wonderful', 'brilliant', 'awesome', 'perfect', 'best', 'nice', 'outstanding', 'superb', 'incredible', 'fast', 'innovative'];
+      const negative = ['bad', 'terrible', 'awful', 'worst', 'hate', 'poor', 'horrible', 'boring', 'slow', 'broken', 'failed', 'wrong', 'ugly', 'crash', 'error', 'bug'];
+
+      const words = text.toLowerCase().split(/\W+/);
+      let pos = 0, neg = 0;
+      const posWords = [], negWords = [];
+      words.forEach(w => {
+        if (positive.includes(w)) { pos++; posWords.push(w); }
+        if (negative.includes(w)) { neg++; negWords.push(w); }
+      });
+
+      const total = pos + neg;
+      const score = total ? pos / total : 0.5;
+      const sentiment = score > 0.6 ? 'POSITIVE 🟢' : score < 0.4 ? 'NEGATIVE 🔴' : 'NEUTRAL 🟡';
+      const confidence = Math.abs(score - 0.5) * 200;
+
+      document.getElementById('sentOutput').textContent =
+        `💬 Sentiment Analysis Complete!\n📊 Sentiment: ${sentiment}\n📈 Score: ${score.toFixed(3)} (0=negative, 1=positive)\n🎯 Confidence: ${confidence.toFixed(0)}%\n✅ Positive words: ${posWords.length > 0 ? posWords.join(', ') : 'none detected'}\n❌ Negative words: ${negWords.length > 0 ? negWords.join(', ') : 'none detected'}\n📝 Word count: ${words.filter(w => w).length}`;
+    }
+
+    // COMPUTER VISION
+    function applyFilter() {
+      const canvas = document.getElementById('cvCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width = canvas.offsetWidth, H = canvas.height = 200;
+      const filterType = document.getElementById('cvFilter').value;
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#020810'; ctx.fillRect(0, 0, W, H);
+
+      // Draw a synthetic image grid showing filter effect
+      const kernels = {
+        'Edge Detection (Sobel)': { 'kernel': [[-1, -2, -1], [0, 0, 0], [1, 2, 1]], 'color': '#00BFFF', 'name': 'Sobel Y' },
+        'Blur (Gaussian)': { 'kernel': [[1, 2, 1], [2, 4, 2], [1, 2, 1]], 'color': '#9B59FF', 'name': 'Gaussian 3x3' },
+        'Sharpen': { 'kernel': [[0, -1, 0], [-1, 5, -1], [0, -1, 0]], 'color': '#FFD700', 'name': 'Sharpen' },
+        'Emboss': { 'kernel': [[-2, -1, 0], [-1, 1, 1], [0, 1, 2]], 'color': '#FF6B9D', 'name': 'Emboss' },
+      }[filterType];
+
+      // Draw original on left
+      const imgW = W / 2 - 20, imgH = H - 40;
+      // Synthetic checkerboard
+      const tileSize = 20;
+      for (let y = 0; y < imgH; y += tileSize) {
+        for (let x = 0; x < imgW; x += tileSize) {
+          ctx.fillStyle = ((x / tileSize + y / tileSize) % 2 === 0) ? '#1a2a3a' : '#0a1a2a';
+          ctx.fillRect(20 + x, 20 + y, tileSize, tileSize);
+        }
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.strokeRect(20, 20, imgW, imgH);
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = '11px Space Mono';
+      ctx.fillText('ORIGINAL', 20, 15);
+
+      // Draw filtered on right (with color overlay based on kernel)
+      const rx = imgW + 40;
+      for (let y = 0; y < imgH; y += 4) {
+        for (let x = 0; x < imgW; x += 4) {
+          const intensity = Math.abs(Math.sin(x * 0.15) * Math.cos(y * 0.12));
+          const alpha = 0.2 + intensity * 0.8;
+          const [r, g, b] = [parseInt(kernels.color.slice(1, 3), 16), parseInt(kernels.color.slice(3, 5), 16), parseInt(kernels.color.slice(5, 7), 16)];
+          ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+          ctx.fillRect(rx + x, 20 + y, 4, 4);
+        }
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.strokeRect(rx, 20, imgW, imgH);
+      ctx.fillStyle = kernels.color; ctx.font = '11px Space Mono';
+      ctx.fillText(kernels.name, rx, 15);
+
+      // Draw kernel matrix
+      const km = kernels.kernel;
+      const ks = 22, kx = W / 2 - 30, ky = H / 2 - 33;
+      km.forEach((row, ri) => {
+        row.forEach((val, ci) => {
+          ctx.fillStyle = val > 0 ? 'rgba(0,255,136,.3)' : val < 0 ? 'rgba(255,107,157,.3)' : 'rgba(255,255,255,.1)';
+          ctx.fillRect(kx + ci * ks, ky + ri * ks, ks - 2, ks - 2);
+          ctx.fillStyle = 'white'; ctx.font = '9px monospace';
+          ctx.fillText(val, kx + ci * ks + 4, ky + ri * ks + 14);
+        });
+      });
+      ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.strokeRect(kx - 2, ky - 2, ks * 3 + 2, ks * 3 + 2);
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = '9px Space Mono';
+      ctx.fillText('KERNEL', kx, ky - 6);
+
+      document.getElementById('cvOutput').textContent =
+        `👁️ Filter applied: ${filterType}\n🔢 Kernel:\n  ${km.map(r => r.join('  ')).join('\n  ')}\n\n📊 Effect: ${{ 'Edge Detection (Sobel)': 'Highlights horizontal edges by computing vertical gradient', 'Blur (Gaussian)': 'Smooths image by averaging neighboring pixels with Gaussian weights', 'Sharpen': 'Enhances edges and fine details by emphasizing center pixel', 'Emboss': 'Creates 3D embossed effect using directional gradient' }[filterType]}`;
+    }
+
+    // CNN VISUALIZER
+    function buildCNN() {
+      const canvas = document.getElementById('cnnCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width = canvas.offsetWidth, H = canvas.height = 200;
+      const numLayers = parseInt(document.getElementById('cnnLayers').value);
+      const filters = parseInt(document.getElementById('cnnFilters').value);
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#020810'; ctx.fillRect(0, 0, W, H);
+
+      const layers = ['Input\n3ch', ...Array.from({ length: numLayers }, (_, i) => `Conv${i + 1}\n${filters * (2 ** Math.min(i, 2))}f`), 'Pool', 'FC', 'Output\n10'];
+      const lx = Array.from({ length: layers.length }, (_, i) => 40 + i * (W - 80) / (layers.length - 1));
+      const colors = ['#4fc3f7', '#00BFFF', '#9B59FF', '#FFD700', '#00FF88'];
+
+      layers.forEach((name, i) => {
+        const x = lx[i];
+        const h = Math.max(30, H - 80 - i * 8);
+        const col = colors[Math.min(i, colors.length - 1)];
+        // Feature map box (3D effect)
+        ctx.fillStyle = col.replace('#', 'rgba(').replace(/(\w{2})(\w{2})(\w{2})/, (_, r, g, b) => `${parseInt(r, 16)},${parseInt(g, 16)},${parseInt(b, 16)}`) + ',0.15)';
+        ctx.fillRect(x - 15, H / 2 - h / 2, 30, h);
+        ctx.strokeStyle = col + 'aa'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(x - 15, H / 2 - h / 2, 30, h);
+        // 3D depth
+        ctx.strokeStyle = col + '44'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x - 15, H / 2 - h / 2); ctx.lineTo(x - 8, H / 2 - h / 2 - 7);
+        ctx.lineTo(x + 22, H / 2 - h / 2 - 7); ctx.lineTo(x + 22, H / 2 + h / 2 - 7); ctx.lineTo(x + 15, H / 2 + h / 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x + 15, H / 2 - h / 2); ctx.lineTo(x + 22, H / 2 - h / 2 - 7); ctx.stroke();
+        // Arrow
+        if (i < layers.length - 1) {
+          ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x + 17, H / 2); ctx.lineTo(lx[i + 1] - 17, H / 2); ctx.stroke();
+        }
+        // Label
+        ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '8px Space Mono'; ctx.textAlign = 'center';
+        name.split('\n').forEach((l, li) => ctx.fillText(l, x, H / 2 + h / 2 + 14 + li * 11));
+        ctx.textAlign = 'left';
+      });
+
+      const totalParams = 3 * filters * 9 + Array.from({ length: numLayers - 1 }, (_, i) => filters * (2 ** Math.min(i, 2)) * filters * (2 ** Math.min(i + 1, 2)) * 9).reduce((a, b) => a + b, 0) + filters * (2 ** Math.min(numLayers - 1, 2)) * 10;
+      document.getElementById('cnnOutput').textContent =
+        `🔭 CNN Architecture Built!\n🏗️ Layers: ${layers.join(' → ')}\n🔢 Base Filters: ${filters}\n📊 Est. Parameters: ~${(totalParams / 1000).toFixed(1)}K\n✅ Filter doubling: every 2 conv layers\n💾 Architecture: Standard LeNet-style CNN`;
+    }
+
+    // LOSS & OPTIMIZER
+    function runOptimizer() {
+      const canvas = document.getElementById('optCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width = canvas.offsetWidth, H = canvas.height = 200;
+      const opt = document.getElementById('optType').value;
+      const lr = parseFloat(document.getElementById('optLR').value);
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#020810'; ctx.fillRect(0, 0, W, H);
+
+      // Draw loss landscape (bowl-shaped)
+      const cx = W / 2, cy = H / 2;
+      for (let r = Math.min(W, H) * 0.45; r > 0; r -= 8) {
+        const t = r / Math.min(W, H) * 0.45;
+        const alpha = 0.04 + t * 0.08;
+        const hue = 220 + t * 60;
+        ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.55, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = `hsla(${hue},80%,60%,${alpha})`; ctx.lineWidth = 1; ctx.stroke();
+      }
+
+      // Simulate optimizer path
+      let x = cx - W * 0.3 + Math.random() * 20, y = cy - H * 0.25 + Math.random() * 20;
+      let m1 = 0, m2 = 0, v1 = 0, v2 = 0;
+      const path = [];
+      const steps = 60;
+
+      for (let i = 0; i < steps; i++) {
+        path.push([x, y]);
+        const gx = (x - cx) * 0.08, gy = (y - cy) * 0.12;
+        if (opt === 'SGD') { x -= lr * gx * 80; y -= lr * gy * 80; }
+        else if (opt === 'Adam') {
+          const t = i + 1;
+          m1 = 0.9 * m1 + (1 - 0.9) * gx; m2 = 0.9 * m2 + (1 - 0.9) * gy;
+          v1 = 0.999 * v1 + (1 - 0.999) * gx * gx; v2 = 0.999 * v2 + (1 - 0.999) * gy * gy;
+          const mh1 = m1 / (1 - 0.9 ** t), mh2 = m2 / (1 - 0.9 ** t);
+          const vh1 = v1 / (1 - 0.999 ** t), vh2 = v2 / (1 - 0.999 ** t);
+          x -= lr * 50 * mh1 / (Math.sqrt(vh1) + 1e-8); y -= lr * 50 * mh2 / (Math.sqrt(vh2) + 1e-8);
+        } else {// RMSprop
+          v1 = 0.9 * v1 + (1 - 0.9) * gx * gx; v2 = 0.9 * v2 + (1 - 0.9) * gy * gy;
+          x -= lr * 60 * gx / (Math.sqrt(v1) + 1e-8); y -= lr * 60 * gy / (Math.sqrt(v2) + 1e-8);
+        }
+      }
+
+      // Draw path
+      const pathColor = { 'SGD': '#00BFFF', 'Adam': '#FF6B9D', 'RMSprop': '#FFD700' }[opt];
+      ctx.beginPath();
+      path.forEach(([px, py], i) => {
+        const alpha = 0.3 + i / path.length * 0.7;
+        ctx.strokeStyle = pathColor + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+        ctx.lineWidth = 2;
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // Start dot
+      ctx.beginPath(); ctx.arc(path[0][0], path[0][1], 6, 0, Math.PI * 2); ctx.fillStyle = '#FFD700'; ctx.fill();
+      ctx.fillStyle = 'white'; ctx.font = '9px monospace'; ctx.fillText('START', path[0][0] + 8, path[0][1] - 4);
+
+      // End dot
+      const last = path[path.length - 1];
+      ctx.beginPath(); ctx.arc(last[0], last[1], 6, 0, Math.PI * 2); ctx.fillStyle = pathColor; ctx.fill();
+      ctx.fillStyle = 'white'; ctx.fillText('END', last[0] + 8, last[1] - 4);
+
+      // Minimum marker
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fillStyle = '#00FF88'; ctx.fill();
+      ctx.fillStyle = 'var(--green)'; ctx.fillText('MIN', cx + 6, cy - 4);
+
+      const finalDist = Math.sqrt((last[0] - cx) ** 2 + (last[1] - cy) ** 2);
+      document.getElementById('optOutput').textContent =
+        `📉 Optimization Complete!\n⚙️ Optimizer: ${opt} | Learning Rate: ${lr}\n🎯 Steps: ${steps}\n📏 Distance from minimum: ${finalDist.toFixed(1)}px\n🟡 Start → 🔵 Path → ✅ End | 🟢 Global Minimum\n💡 ${opt === 'Adam' ? 'Adam adapts learning rates per parameter — fast convergence' : opt === 'SGD' ? 'SGD follows raw gradient — simple but noisy' : 'RMSprop normalizes gradients — stable on non-convex surfaces'}`;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // INIT
+    // ═══════════════════════════════════════════════════════
+    function initApp() {
+      initHeroCanvas();
+
+      // ── Pre-load TTS voices (Chrome requires this) ─────
+      if (TTS_OK) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      // ── Update mic button label based on SR support ────
+      const micBtn = document.getElementById('micBtn');
+      if (!SR_OK) {
+        document.getElementById('micLabel').textContent = 'NO MIC SUPPORT';
+        micBtn.style.opacity = '0.5';
+        micBtn.style.cursor = 'not-allowed';
+      } else {
+        document.getElementById('micLabel').textContent = 'CLICK TO SPEAK';
+      }
+
+      // ── Hint in chat ───────────────────────────────────
+      addMessage('phoenix', SR_OK
+        ? 'Phoenix is online, Sir. Click the 🎙️ button to activate voice — I will listen continuously. You can also type commands below.'
+        : 'Phoenix is online, Sir. Voice recognition requires Chrome or Edge. Type commands in the box below.');
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // LOCK SCREEN  —  VOICE + BUTTON UNLOCK
+    // ═══════════════════════════════════════════════════════
+    function tryUnlock(code) {
+      const t = code.trim().toLowerCase();
+      if (t.includes('phoenix') && (t.includes('arise') || t.includes('rise') || t.includes('wake') || t.includes('start'))) {
+        stopLockSR();
+        document.getElementById('lockMsg').textContent = '✅ AUTHENTICATED — Initializing Phoenix…';
+        document.getElementById('lockMsg').style.color = 'var(--green)';
+        setTimeout(() => {
+          document.getElementById('lockScreen').classList.add('hidden');
+          setTimeout(() => {
+            document.getElementById('lockScreen').style.display = 'none';
+            document.getElementById('app').style.display = 'flex';
+            initApp();
+            // Greet after a beat so TTS voices are loaded
+            setTimeout(() => {
+              const greeting = "Hello Sir! Phoenix neural intelligence system is now fully online. All modules are loaded and ready. Say phoenix arise at any time to activate me, or click the microphone to speak. What shall we explore today?";
+              addMessage('phoenix', greeting);
+              setPhoenixActive(true);
+              speak(greeting, () => {
+                // Auto-start mic listening after greeting finishes
+                if (SR_OK) { startSR(); }
+              });
+            }, 600);
+          }, 800);
+        }, 500);
+      } else {
+        const inp = document.getElementById('lockInput');
+        inp.classList.add('error');
+        document.getElementById('lockMsg').textContent = '❌ Access Denied. The unlock code is: phoenix arise';
+        document.getElementById('lockMsg').style.color = 'var(--pink)';
+        setTimeout(() => inp.classList.remove('error'), 500);
+      }
+    }
+
+    document.getElementById('lockBtn').onclick = () => {
+      unlockAudioPlayback(); // Bypass Audio Blocks
+      tryUnlock(document.getElementById('lockInput').value);
+    };
+    document.getElementById('lockInput').onkeydown = e => {
+      if (e.key === 'Enter') {
+        unlockAudioPlayback();
+        tryUnlock(e.target.value);
+      }
+    };
+
+    // Start lock-screen voice recognition (lets user say "phoenix arise" to unlock)
+    window.addEventListener('load', () => {
+      document.getElementById('lockInput').focus();
+      setTimeout(startLockSR, 800);
+    });
+
+    // ─── Tab switching (index-based, most reliable) ────────
+    document.querySelectorAll('.tabBtn').forEach(btn => {
+      btn.onclick = function () {
+        const tabRow = this.closest('.tabRow');
+        const modulePage = this.closest('.modulePage');
+        if (!modulePage) return;
+        tabRow.querySelectorAll('.tabBtn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        const idx = Array.from(tabRow.querySelectorAll('.tabBtn')).indexOf(this);
+        const contents = modulePage.querySelectorAll('.tabContent');
+        contents.forEach(c => c.classList.remove('active'));
+        if (contents[idx]) contents[idx].classList.add('active');
+      };
+    });
+
+    // ═══════════════════════════════════════════════════════
+    // FACE ATTENDANCE ENGINE
+    // ═══════════════════════════════════════════════════════
+    let faceStream = null;
+    let faceDetectLoop = null;
+    let faceModelsLoaded = false;
+    let faceLoadingModels = false;
+    let registeredFaces = []; // [{name, id, descriptor}]
+    let attendanceLog = [];   // [{name, id, time, status}]
+    let detectedDescriptors = [];
+
+    const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights';
+
+    function setFaceStatus(msg, color) {
+      const dot = document.getElementById('faceStatusDot');
+      const txt = document.getElementById('faceStatusTxt');
+      if (!dot || !txt) return;
+      txt.textContent = msg;
+      const colors = { green: 'var(--green)', blue: 'var(--blue)', red: 'var(--pink)', gold: 'var(--gold)', dim: 'var(--dim)' };
+      dot.style.background = colors[color] || color;
+      dot.style.boxShadow = `0 0 6px ${colors[color] || color}`;
+    }
+
+    async function loadFaceModels() {
+      if (faceModelsLoaded || faceLoadingModels) return;
+      faceLoadingModels = true;
+      setFaceStatus('Loading face recognition models…', 'gold');
+      try {
+        await Promise.all([
+          faceapi.nets.ssdMobilenetv1.loadFromUri(FACE_MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL),
+        ]);
+        faceModelsLoaded = true;
+        faceLoadingModels = false;
+        setFaceStatus('Models loaded — Camera ready', 'green');
+        return true;
+      } catch (e) {
+        faceLoadingModels = false;
+        setFaceStatus('Model load failed — Check network', 'red');
+        console.error('face-api load error:', e);
+        return false;
+      }
+    }
+
+    async function startFaceCamera() {
+      if (faceStream) return;
+      setFaceStatus('Requesting camera access…', 'gold');
+      try {
+        faceStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' } });
+        const video = document.getElementById('faceVideo');
+        const placeholder = document.getElementById('facePlaceholder');
+        video.srcObject = faceStream;
+        if (placeholder) placeholder.style.display = 'none';
+        video.style.display = 'block';
+
+        video.onloadedmetadata = async () => {
+          // Resize canvas to match video
+          const canvas = document.getElementById('faceCanvas');
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          setFaceStatus('Camera active — Loading models…', 'blue');
+          const ok = await loadFaceModels();
+          if (ok) {
+            setFaceStatus('● LIVE — Face detection active', 'green');
+            startDetectionLoop();
+          }
+        };
+      } catch (e) {
+        setFaceStatus('Camera access denied', 'red');
+        console.error('Camera error:', e);
+      }
+    }
+
+    function stopFaceCamera() {
+      if (faceStream) {
+        faceStream.getTracks().forEach(t => t.stop());
+        faceStream = null;
+      }
+      clearInterval(faceDetectLoop);
+      faceDetectLoop = null;
+      const video = document.getElementById('faceVideo');
+      const canvas = document.getElementById('faceCanvas');
+      const placeholder = document.getElementById('facePlaceholder');
+      if (video) { video.srcObject = null; video.style.display = 'none'; }
+      if (canvas) { const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); }
+      if (placeholder) placeholder.style.display = 'flex';
+      setFaceStatus('Camera stopped', 'dim');
+      document.getElementById('faceCount').textContent = '0';
+    }
+
+    function startDetectionLoop() {
+      clearInterval(faceDetectLoop);
+      faceDetectLoop = setInterval(runFaceDetection, 180);
+    }
+
+    async function runFaceDetection() {
+      if (!faceModelsLoaded || !faceStream) return;
+      const video = document.getElementById('faceVideo');
+      const canvas = document.getElementById('faceCanvas');
+      if (!video || !canvas || video.readyState < 2) return;
+
+      // Sync canvas size
+      if (canvas.width !== video.videoWidth) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      try {
+        const detections = await faceapi
+          .detectAllFaces(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 }))
+          .withFaceLandmarks()
+          .withFaceDescriptors();
+
+        document.getElementById('faceCount').textContent = detections.length;
+        detectedDescriptors = detections.map(d => d.descriptor);
+
+        const scaleX = canvas.width / video.videoWidth;
+        const scaleY = canvas.height / video.videoHeight;
+
+        detections.forEach(det => {
+          const box = det.detection.box;
+          const x = box.x * scaleX, y = box.y * scaleY;
+          const w = box.width * scaleX, h = box.height * scaleY;
+
+          // Try to match registered face
+          let label = 'Unknown';
+          let matchColor = '#FF6B9D';
+          if (registeredFaces.length > 0) {
+            const matcher = new faceapi.FaceMatcher(
+              registeredFaces.map(f => new faceapi.LabeledFaceDescriptors(f.name + '|' + f.id, [f.descriptor])),
+              0.5
+            );
+            const match = matcher.findBestMatch(det.descriptor);
+            if (match.label !== 'unknown') {
+              label = match.label.split('|')[0];
+              matchColor = '#00FF88';
+            }
+          }
+
+          // Draw bounding box
+          ctx.strokeStyle = matchColor;
+          ctx.lineWidth = 2;
+          ctx.shadowColor = matchColor;
+          ctx.shadowBlur = 8;
+          ctx.strokeRect(x, y, w, h);
+          ctx.shadowBlur = 0;
+
+          // Corner decorations
+          const cs = 14;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = matchColor;
+          [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].forEach(([cx, cy], i) => {
+            ctx.beginPath();
+            ctx.moveTo(cx + (i % 2 === 0 ? cs : -cs), cy);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx, cy + (i < 2 ? cs : -cs));
+            ctx.stroke();
+          });
+
+          // Label background + text
+          ctx.fillStyle = matchColor + 'CC';
+          ctx.fillRect(x, y - 22, Math.max(label.length * 8 + 12, 80), 22);
+          ctx.fillStyle = '#000';
+          ctx.font = 'bold 11px Space Mono, monospace';
+          ctx.fillText(label, x + 6, y - 6);
+
+          // Confidence
+          const conf = (det.detection.score * 100).toFixed(0);
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          ctx.fillRect(x, y + h, 50, 18);
+          ctx.fillStyle = matchColor;
+          ctx.font = '9px Space Mono, monospace';
+          ctx.fillText(conf + '%', x + 4, y + h + 13);
+        });
+      } catch (e) { /* frame error, skip */ }
+    }
+
+    async function registerFace() {
+      const name = document.getElementById('regName').value.trim();
+      const id = document.getElementById('regId').value.trim();
+      const msg = document.getElementById('regMsg');
+
+      if (!name) { msg.style.color = 'var(--pink)'; msg.textContent = 'Enter a name first'; return; }
+      if (!faceStream) { msg.style.color = 'var(--pink)'; msg.textContent = 'Start camera first'; return; }
+      if (!faceModelsLoaded) { msg.style.color = 'var(--gold)'; msg.textContent = 'Models loading…'; return; }
+
+      msg.style.color = 'var(--gold)';
+      msg.textContent = '📸 Capturing face…';
+
+      const video = document.getElementById('faceVideo');
+      try {
+        const det = await faceapi
+          .detectSingleFace(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 }))
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+
+        if (!det) {
+          msg.style.color = 'var(--pink)';
+          msg.textContent = '❌ No face detected. Try again.';
+          return;
+        }
+
+        // Remove existing registration with same name
+        registeredFaces = registeredFaces.filter(f => f.name.toLowerCase() !== name.toLowerCase());
+        registeredFaces.push({ name, id: id || 'N/A', descriptor: det.descriptor });
+
+        document.getElementById('regCount').textContent = registeredFaces.length;
+        msg.style.color = 'var(--green)';
+        msg.textContent = `✅ ${name} registered!`;
+        updateRegisteredList();
+        document.getElementById('regName').value = '';
+        document.getElementById('regId').value = '';
+      } catch (e) {
+        msg.style.color = 'var(--pink)';
+        msg.textContent = '❌ Detection failed. Retry.';
+      }
+    }
+
+    function updateRegisteredList() {
+      const list = document.getElementById('registeredList');
+      if (!list) return;
+      if (registeredFaces.length === 0) {
+        list.innerHTML = '<div style="color:var(--dim);font-style:italic;">No faces registered yet</div>';
+        return;
+      }
+      list.innerHTML = registeredFaces.map((f, i) =>
+        `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04);">
+          <span style="color:var(--text);">${f.name}</span>
+          <span style="color:var(--dim);">${f.id}</span>
+        </div>`
+      ).join('');
+    }
+
+    function clearRegistered() {
+      registeredFaces = [];
+      document.getElementById('regCount').textContent = '0';
+      updateRegisteredList();
+    }
+
+    async function markAttendance() {
+      if (!faceStream || !faceModelsLoaded) {
+        alert('Start camera first'); return;
+      }
+      const video = document.getElementById('faceVideo');
+      if (registeredFaces.length === 0) {
+        alert('No registered faces. Please register at least one face first.'); return;
+      }
+
+      try {
+        const detections = await faceapi
+          .detectAllFaces(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 }))
+          .withFaceLandmarks()
+          .withFaceDescriptors();
+
+        if (detections.length === 0) {
+          alert('No faces detected in frame. Please ensure your face is visible.'); return;
+        }
+
+        const matcher = new faceapi.FaceMatcher(
+          registeredFaces.map(f => new faceapi.LabeledFaceDescriptors(f.name + '|' + f.id, [f.descriptor])),
+          0.5
+        );
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-IN', { hour12: true }) + ' ' + now.toLocaleDateString('en-IN');
+        let marked = 0;
+
+        detections.forEach(det => {
+          const match = matcher.findBestMatch(det.descriptor);
+          if (match.label !== 'unknown') {
+            const [mname, mid] = match.label.split('|');
+            // Avoid duplicate in same session (within 60s)
+            const recentDup = attendanceLog.find(a =>
+              a.name === mname && (now - new Date(a._ts)) < 60000
+            );
+            if (!recentDup) {
+              attendanceLog.push({ name: mname, id: mid, time: timeStr, status: 'Present', _ts: now.toISOString() });
+              marked++;
+            }
+          }
+        });
+
+        updateAttendanceTable();
+        if (marked > 0) {
+          const msg = `${marked} attendance record${marked > 1 ? 's' : ''} marked successfully.`;
+          addMessage('phoenix', `✅ ${msg}`);
+          speak(msg);
+        } else {
+          addMessage('phoenix', 'No new attendance to mark — faces may already be logged or unrecognized.');
+        }
+      } catch (e) {
+        console.error('Attendance error:', e);
+      }
+    }
+
+    function updateAttendanceTable() {
+      const tbody = document.getElementById('attendanceTbody');
+      if (!tbody) return;
+      if (attendanceLog.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--dim);">No attendance records yet</td></tr>';
+        return;
+      }
+      tbody.innerHTML = attendanceLog.map((r, i) => `
+        <tr style="border-bottom:1px solid rgba(0,191,255,.06);${i % 2 === 0 ? '' : 'background:rgba(0,191,255,.02);'}">
+          <td style="padding:9px 14px;color:var(--dim);">${i + 1}</td>
+          <td style="padding:9px 14px;color:var(--text);">${r.name}</td>
+          <td style="padding:9px 14px;color:var(--blue);">${r.id}</td>
+          <td style="padding:9px 14px;color:var(--dim);font-size:0.65rem;">${r.time}</td>
+          <td style="padding:9px 14px;"><span style="color:var(--green);background:rgba(0,255,136,.1);padding:2px 8px;border-radius:4px;font-size:0.65rem;">${r.status}</span></td>
+        </tr>`).join('');
+    }
+
+    function clearAttendance() {
+      if (confirm('Clear all attendance records?')) {
+        attendanceLog = [];
+        updateAttendanceTable();
+      }
+    }
+
+    function exportAttendance() {
+      if (attendanceLog.length === 0) { alert('No records to export.'); return; }
+      const rows = [['#', 'Name', 'ID', 'Time', 'Status']];
+      attendanceLog.forEach((r, i) => rows.push([i + 1, r.name, r.id, r.time, r.status]));
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'phoenix_attendance_' + Date.now() + '.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function captureSnapshot() {
+      const video = document.getElementById('faceVideo');
+      if (!video || !faceStream) { alert('Start camera first'); return; }
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = 'phoenix_snapshot_' + Date.now() + '.png';
+      a.click();
+    }
+
+  </script>
+</body>
+
+</html>

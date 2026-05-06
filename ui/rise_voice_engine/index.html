@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+    #rise-vw { display: flex; align-items: center; gap: 8px; padding: 6px 2px; }
+    #rise-mb {
+      width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(0,191,255,0.3);
+      cursor: pointer; background: linear-gradient(135deg, rgba(0,191,255,0.15), rgba(0,100,200,0.2));
+      display: flex; align-items: center; justify-content: center; font-size: 1rem;
+      transition: all 0.2s; flex-shrink: 0; color: white; outline: none;
+    }
+    #rise-mb:hover { transform: scale(1.08); box-shadow: 0 0 14px rgba(0,191,255,0.3); }
+    #rise-mb.rise-active {
+      background: linear-gradient(135deg, rgba(255,107,157,0.2), rgba(200,50,100,0.25)) !important;
+      border-color: rgba(255,107,157,0.5) !important; animation: rise-pb 1.2s ease-in-out infinite;
+    }
+    @keyframes rise-pb {
+      0%, 100% { box-shadow: 0 0 8px rgba(255,107,157,0.3) }
+      50% { box-shadow: 0 0 20px rgba(255,107,157,0.5) }
+    }
+    #rise-ww {
+      flex: 1; height: 28px; position: relative; overflow: hidden; border-radius: 6px;
+      background: rgba(5,10,20,0.6); border: 1px solid rgba(0,191,255,0.1);
+    }
+    #rise-wc { width: 100%; height: 100%; display: block; }
+    #rise-st { font-family: 'Courier New', monospace; font-size: 0.58rem; color: rgba(136,153,170,0.5); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div id="rise-vw">
+    <button id="rise-mb" title="Click to use voice input">🎙️</button>
+    <div id="rise-ww"><canvas id="rise-wc"></canvas></div>
+    <span id="rise-st">Idle</span>
+  </div>
+
+  <script>
+    // Component setup
+    function sendMessageToStreamlitClient(type, data) {
+      window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: type,
+        ...data
+      }, "*");
+    }
+    function setComponentValue(val) {
+      sendMessageToStreamlitClient("streamlit:setComponentValue", { value: val, dataType: "json" });
+    }
+    window.addEventListener("message", function(event) {
+      if (event.data.type === "streamlit:render") {
+        sendMessageToStreamlitClient("streamlit:setFrameHeight", {height: 50});
+        if (event.data.args && event.data.args.speech_text) {
+          let text_to_speak = event.data.args.speech_text;
+          if (text_to_speak !== window.lastSpokenText) {
+            window.lastSpokenText = text_to_speak;
+            const u = new SpeechSynthesisUtterance(text_to_speak);
+            u.rate = 0.95; u.pitch = 1.05; u.volume = 1;
+            const v = window.speechSynthesis.getVoices();
+            const pv = v.find(x => x.lang === 'en-US' && (x.name.includes('Google') || x.name.includes('Neural')));
+            if(pv) u.voice = pv;
+
+            u.onstart = () => {
+              window.botIsSpeaking = true;
+              if (rec) { try { rec.abort(); } catch(e){} }
+              document.getElementById('rise-st').textContent = 'Bot speaking...';
+            };
+            
+            u.onend = () => {
+              window.botIsSpeaking = false;
+              if (listening) {
+                setTimeout(() => {
+                  try { startL(); } catch(e){}
+                }, 200);
+              }
+            };
+
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(u);
+          }
+        }
+      }
+    });
+    sendMessageToStreamlitClient("streamlit:componentReady", {apiVersion: 1});
+    sendMessageToStreamlitClient("streamlit:setFrameHeight", {height: 50});
+
+    let rec=null, listening=false;
+    const btn=document.getElementById('rise-mb');
+    const canvas=document.getElementById('rise-wc');
+    const ctx=canvas.getContext('2d');
+    const st=document.getElementById('rise-st');
+    let wd=Array(40).fill(0);
+
+    function rc(){ canvas.width=canvas.parentElement.offsetWidth||200; canvas.height=28; }
+    rc();
+
+    function aw(){
+      rc(); ctx.clearRect(0,0,canvas.width,canvas.height);
+      const W=canvas.width, H=canvas.height, mid=H/2;
+      wd.shift(); wd.push(listening ? (Math.random()*0.7+0.1) : (Math.random()*0.08));
+      ctx.beginPath(); ctx.strokeStyle=listening ? 'rgba(255,107,157,0.8)' : 'rgba(0,191,255,0.3)'; ctx.lineWidth=1.5;
+      for(let i=0; i<wd.length; i++){ const x=W*(i/wd.length); const y=mid+(wd[i]*mid*0.85)*Math.sin((i/wd.length)*Math.PI); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+      ctx.stroke();
+      ctx.beginPath(); ctx.strokeStyle=listening ? 'rgba(255,107,157,0.3)' : 'rgba(0,191,255,0.1)';
+      for(let i=0; i<wd.length; i++){ const x=W*(i/wd.length); const y=mid-(wd[i]*mid*0.85)*Math.sin((i/wd.length)*Math.PI); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); }
+      ctx.stroke();
+      requestAnimationFrame(aw);
+    }
+    aw();
+
+    btn.onclick = function() {
+      if(!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)){
+        st.textContent='Not supported'; return;
+      }
+      if(listening){ stopL(); return; }
+      startL();
+    };
+
+    function startL(){
+      const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      rec=new SR(); rec.continuous=true; rec.interimResults=true; rec.lang='en-US'; rec.maxAlternatives=3;
+      rec.onstart=()=>{
+        // If bot is speaking, we shouldn't have started, so abort again.
+        if (window.botIsSpeaking) {
+           try { rec.abort(); } catch(e){}
+           return;
+        }
+        listening=true; btn.classList.add('rise-active'); btn.textContent='🔴'; st.textContent='Listening…';
+      };
+      rec.onresult=(e)=>{
+        if (window.botIsSpeaking) return;
+        let interim='', final='';
+        for(let i=e.resultIndex; i<e.results.length; i++){
+          if(e.results[i].isFinal) final+=e.results[i][0].transcript;
+          else interim+=e.results[i][0].transcript;
+        }
+        st.textContent=interim || final || '…';
+        if(final.trim()){
+          let text = final.trim().toLowerCase();
+          setComponentValue(final.trim());
+          if (text.includes("stop listening") || text.includes("phoenix stop") || text.includes("stop the mic")) {
+            stopL();
+            st.textContent = 'Mic stopped';
+          }
+        }
+      };
+      rec.onerror=(e)=>{ st.textContent='Err: '+e.error; if(!window.botIsSpeaking) stopL(); };
+      rec.onend=()=>{ 
+        if (listening && !window.botIsSpeaking) { 
+          try{rec.start();}catch(e){listening=false;} 
+        } else if (!listening) { 
+          st.textContent='Idle'; 
+        } 
+      };
+      rec.start();
+    }
+
+    function stopL(){
+      listening=false; btn.classList.remove('rise-active'); btn.textContent='🎙️';
+      if(rec){ try{rec.stop();}catch(e){} rec=null; }
+    }
+
+    // Auto-start listening on component load
+    window.addEventListener('load', () => {
+      setTimeout(() => { if(!listening) startL(); }, 800);
+    });
+  </script>
+</body>
+</html>

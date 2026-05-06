@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body {
+      margin: 0; padding: 0; background: transparent; display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      min-height: 80px; font-family: monospace; overflow: hidden;
+    }
+    #mic {
+      width: 58px; height: 58px; border-radius: 50%;
+      border: 2px solid rgba(0,191,255,0.55); font-size: 1.5rem; cursor: pointer;
+      background: linear-gradient(135deg, rgba(0,191,255,0.15), rgba(0,80,200,0.25));
+      transition: all 0.3s; outline: none; display: flex; align-items: center; justify-content: center;
+    }
+    #st {
+      font-size: 0.7rem; color: rgba(136,200,255,0.7);
+      margin-top: 6px; text-align: center; max-width: 260px;
+    }
+  </style>
+</head>
+<body>
+  <button id="mic" title="Click then say: phoenix">🎙️</button>
+  <div id="st">Click mic &middot; say <b style="color:#00BFFF">phoenix</b></div>
+
+  <script>
+    // Component setup
+    function sendMessageToStreamlitClient(type, data) {
+      window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: type,
+        ...data
+      }, "*");
+    }
+    function setComponentValue(val) {
+      sendMessageToStreamlitClient("streamlit:setComponentValue", { value: val, dataType: "json" });
+    }
+    window.addEventListener("message", function(event) {
+      if (event.data.type === "streamlit:render") {
+        sendMessageToStreamlitClient("streamlit:setFrameHeight", {height: 110});
+      }
+    });
+    sendMessageToStreamlitClient("streamlit:componentReady", {apiVersion: 1});
+    sendMessageToStreamlitClient("streamlit:setFrameHeight", {height: 110});
+
+    var rec = null, on = false;
+    var btn = document.getElementById('mic');
+    var st_el = document.getElementById('st');
+
+    btn.onclick = function() {
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if(!SR) { st_el.textContent = 'Speech API not found. Use Chrome or Edge.'; return; }
+      if(on) { stop(); return; }
+      start(SR);
+    };
+
+    function start(SR) {
+      rec = new SR();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = 'en-US';
+      rec.maxAlternatives = 5;
+
+      rec.onstart = function() {
+        on = true;
+        btn.textContent = '🔴';
+        btn.style.borderColor = 'rgba(255,100,150,0.9)';
+        btn.style.boxShadow = '0 0 22px rgba(255,100,150,0.6)';
+        st_el.innerHTML = '🎙️ Listening... say <b style="color:#FF6B9D">phoenix arise</b>';
+      };
+
+      rec.onresult = function(e) {
+        var all = '';
+        for(var i=0; i<e.results.length; i++)
+          for(var a=0; a<e.results[i].length; a++)
+            all += ' ' + e.results[i][a].transcript;
+        var t = all.toLowerCase();
+        st_el.textContent = 'Heard: ' + all.trim().slice(-50);
+
+        var p = t.includes('phoenix') || t.includes('fenix');
+        if(p) {
+          stop();
+          st_el.innerHTML = '<b style="color:#00FF88">✅ Authenticated! Loading...</b>';
+          setComponentValue("phoenix");
+        }
+      };
+
+      rec.onerror = function(ev) {
+        var msg = 'Mic error: ' + ev.error;
+        if(ev.error === 'not-allowed') msg += ' (allow mic in browser address bar)';
+        st_el.textContent = msg;
+        stop();
+      };
+      
+      rec.onend = function() { if(on) { try{rec.start();}catch(x){on=false;} } };
+      rec.start();
+    }
+
+    function stop() {
+      on = false;
+      btn.textContent = '🎙️';
+      btn.style.borderColor = 'rgba(0,191,255,0.55)';
+      btn.style.boxShadow = '';
+      if(rec) { try{rec.stop();}catch(x){} rec=null; }
+    }
+  </script>
+</body>
+</html>
